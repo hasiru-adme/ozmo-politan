@@ -30,22 +30,31 @@ export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  async function fetchNotifications() {
-    try {
-      const res = await fetch("/api/notifications");
-      if (!res.ok) return;
-      const data = await res.json();
-      setNotifications(data.notifications);
-      setUnreadCount(data.unreadCount);
-    } catch {
-      // silent fail — bell just won't update this cycle
-    }
-  }
-
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // poll every 30s
-    return () => clearInterval(interval);
+    let active = true;
+
+    async function load() {
+      try {
+        const res = await fetch("/api/notifications");
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      } catch {
+        // silent fail - bell just won't update this cycle
+      }
+    }
+
+    void load();
+    // poll every 30s, but not while the tab is in the background
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -86,7 +95,7 @@ export default function NotificationBell() {
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="relative p-2 rounded-lg hover:bg-black/5 transition"
+        className="relative rounded-lg p-2 text-ink transition hover:bg-soft"
         aria-label="Notifications"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -94,18 +103,18 @@ export default function NotificationBell() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-[10px] font-medium min-w-[16px] h-4 rounded-full flex items-center justify-center px-1">
+          <span className="absolute top-0.5 right-0.5 bg-accent text-ink text-[10px] font-medium min-w-[16px] h-4 rounded-full flex items-center justify-center px-1">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white border border-sage-light rounded-xl shadow-lg z-50 max-h-96 overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-sage-light">
+        <div className="absolute right-0 z-50 mt-2 flex max-h-96 w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
             <p className="font-medium text-sm">Notifications</p>
             {unreadCount > 0 && (
-              <button onClick={handleMarkAllRead} className="text-xs text-gold-dark hover:underline">
+              <button onClick={handleMarkAllRead} className="text-xs text-accent-deep hover:underline">
                 Mark all read
               </button>
             )}
@@ -113,22 +122,22 @@ export default function NotificationBell() {
 
           <div className="overflow-y-auto flex-1">
             {notifications.length === 0 ? (
-              <p className="text-sm text-sage-dark text-center py-8">No notifications yet.</p>
+              <p className="text-sm text-muted text-center py-8">No notifications yet.</p>
             ) : (
               notifications.map((n) => (
                 <button
                   key={n.id}
                   onClick={() => handleNotificationClick(n)}
-                  className={`w-full text-left px-4 py-3 border-b border-sage-light last:border-0 hover:bg-sage-light/20 transition ${
-                    !n.read ? "bg-gold-light/20" : ""
+                  className={`w-full text-left px-4 py-3 border-b border-line last:border-0 hover:bg-soft transition ${
+                    !n.read ? "bg-accent/10" : ""
                   }`}
                 >
                   <div className="flex items-start gap-2">
-                    {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-gold-dark mt-1.5 shrink-0" />}
+                    {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-accent-deep mt-1.5 shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{n.title}</p>
-                      {n.body && <p className="text-xs text-sage-dark truncate mt-0.5">{n.body}</p>}
-                      <p className="text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</p>
+                      {n.body && <p className="text-xs text-muted truncate mt-0.5">{n.body}</p>}
+                      <p className="text-xs text-muted/70 mt-1">{timeAgo(n.createdAt)}</p>
                     </div>
                   </div>
                 </button>

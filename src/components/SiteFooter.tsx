@@ -2,8 +2,7 @@
 
 import { ArrowRight, MapPin, Phone, Mail } from "lucide-react";
 
-const ABN = ""; // e.g. "12 345 678 901" — oyage sathya ABN eka
-
+const ABN = ""; 
 const contact = [
   {
     Icon: MapPin,

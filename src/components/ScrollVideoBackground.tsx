@@ -173,7 +173,7 @@ export default function ScrollVideoBackground() {
       ref={canvasRef}
       aria-hidden
       style={{ opacity: 0, transition: "opacity 0.4s ease" }}
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      className="pointer-events-none fixed left-0 top-0 z-0 h-lvh w-full"
     />
   );
 }

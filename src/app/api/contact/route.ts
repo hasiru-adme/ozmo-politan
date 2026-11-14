@@ -34,12 +34,8 @@ export async function POST(req: NextRequest) {
 
   const { name, email, phone, message, hpField } = body; // "hpField" = honeypot field
 
-  // TEMPORARY DEBUG — remove once confirmed fixed
-  console.log("Honeypot value:", JSON.stringify(hpField));
-
   // Honeypot: real users never fill this hidden field. Bots often do.
   if (hpField) {
-    console.log("Submission blocked by honeypot");
     return NextResponse.json({ success: true }); // silently pretend success, don't tip off the bot
   }
 

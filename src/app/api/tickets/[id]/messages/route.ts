@@ -8,7 +8,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   const { body } = await req.json();
-  if (!body?.trim()) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
+  if (typeof body !== "string" || !body.trim()) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
+  if (body.length > 5000) return NextResponse.json({ error: "Message too long" }, { status: 400 });
 
   const ticket = await prisma.supportTicket.findUnique({ where: { id } });
   if (!ticket) return NextResponse.json({ error: "Not found" }, { status: 404 });

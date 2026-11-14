@@ -31,11 +31,10 @@ export default function QuestionSection() {
 
   return (
     <section
-     id="question"
+      id="question"
       ref={ref}
       className="relative flex min-h-[70vh] items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_15%,rgba(243,181,27,0.12),transparent_35%),#f0f0eb] px-[5vw] py-[110px] text-center md:px-[6vw] md:py-[170px]"
     >
-      {/* Ambient glow: blur-[100px] වෙනුවට radial-gradient (GPU ලාබයි), screen එකේ ඉන්නකොට විතරක් loop වෙනවා */}
       <Loop
         className="pointer-events-none absolute left-1/2 top-[10%] h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,181,27,0.22),transparent_68%)]"
         animate={{ scale: [0.85, 1.1, 0.85], opacity: [0.35, 0.65, 0.35] }}
@@ -79,26 +78,34 @@ export default function QuestionSection() {
           />
         </motion.div>
 
-        {/* MAIN QUESTION (filter: blur අයින් කළා, opacity + y විතරයි) */}
-        <h2 className="text-[clamp(38px,5.5vw,76px)] font-normal leading-[1.02] tracking-[-0.045em] text-gray-900">
-          {words.map((word, index) => (
-            <motion.span
-              key={`${word}-${index}`}
-              initial={{ opacity: 0, y: 35 }}
-              animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
-              transition={{
-                delay: inView ? 0.3 + index * 0.055 : 0,
-                duration: 0.6,
-                ease,
-              }}
-              className={`mr-[0.2em] inline-block ${
-                index >= 7 ? "font-medium text-[#d88900]" : "text-gray-800"
-              }`}
-            >
-              {word}
-            </motion.span>
-          ))}
-        </h2>
+        {/* HEADING WITH GLASS BACKGROUND */}
+        <div className="relative px-[4%] py-[3%]">
+          {/* Glass background behind text */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-[-4%] inset-y-[-10%] -z-10 rounded-[40px] border border-white/60 bg-white/30 shadow-[0_20px_60px_rgba(243,181,27,0.15)] backdrop-blur-xl"
+          />
+
+          <h2 className="text-[clamp(38px,5.5vw,76px)] font-normal leading-[1.02] tracking-[-0.045em] text-gray-900">
+            {words.map((word, index) => (
+              <motion.span
+                key={`${word}-${index}`}
+                initial={{ opacity: 0, y: 35 }}
+                animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 35 }}
+                transition={{
+                  delay: inView ? 0.3 + index * 0.055 : 0,
+                  duration: 0.6,
+                  ease,
+                }}
+                className={`mr-[0.2em] inline-block ${
+                  index >= 7 ? "font-medium text-[#d88900]" : "text-gray-800"
+                }`}
+              >
+                {word}
+              </motion.span>
+            ))}
+          </h2>
+        </div>
 
         {/* ANSWER */}
         <motion.div

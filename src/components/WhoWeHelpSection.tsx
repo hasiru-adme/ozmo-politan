@@ -51,11 +51,11 @@ export default function WhoWeHelpSection() {
   return (
     <section
       id="who"
-      className="bg-sand px-[5vw] py-[90px] md:px-[6vw] md:py-[130px]"
+      className="bg-sand px-[5vw] py-[90px] md:px-[6vw] md:py-[130px] short:py-14"
     >
-      <div className="mx-auto max-w-[1200px]">
+      <div className="mx-auto max-w-[1500px]">
         <Reveal>
-          <h2 className="max-w-[800px] text-[clamp(36px,5vw,68px)] font-normal leading-[1] tracking-[-0.04em] text-ink">
+          <h2 className="max-w-[800px] text-[clamp(36px,5vw,68px)] font-normal leading-[1] tracking-[-0.04em] text-ink short:text-[clamp(26px,4.5vw,44px)]">
             Built for Australian
             <span className="block text-accent-deep">small businesses.</span>
           </h2>
@@ -69,7 +69,7 @@ export default function WhoWeHelpSection() {
             <li key={a.title}>
               <Reveal
                 delay={i * 0.06}
-                className="grid items-start gap-3 py-8 md:grid-cols-[0.8fr_1.2fr_auto] md:gap-10"
+                className="grid items-start gap-3 py-8 md:grid-cols-[0.8fr_1.2fr_auto] md:gap-10 short:py-5"
               >
                 <h3 className="text-2xl font-medium tracking-[-0.02em] text-ink">
                   {a.title}

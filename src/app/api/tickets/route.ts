@@ -7,9 +7,14 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { projectId, subject, message, priority } = await req.json();
-  if (!projectId || !subject || !message) {
+  if (typeof subject !== "string" || typeof message !== "string" || !projectId || !subject.trim() || !message.trim()) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+  if (subject.length > 200 || message.length > 5000) {
+    return NextResponse.json({ error: "Input too long" }, { status: 400 });
+  }
+  const PRIORITIES = ["LOW", "MEDIUM", "HIGH"]; // adjust to match your Prisma enum
+  const safePriority = PRIORITIES.includes(priority) ? priority : "MEDIUM";
 
   // Make sure the project belongs to this client
   const project = await prisma.project.findUnique({ where: { id: projectId } });
@@ -22,13 +27,12 @@ export async function POST(req: NextRequest) {
       projectId,
       clientId: user.id,
       subject,
-      priority: priority || "MEDIUM",
+      priority: safePriority,
       messages: { create: { authorId: user.id, body: message } },
     },
     include: { messages: true },
   });
 
-  // Notify admins (all of them) — simple loop, fine for small teams
   // Notify admins (all of them) — simple loop, fine for small teams
   const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
   await prisma.notification.createMany({

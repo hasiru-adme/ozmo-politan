@@ -19,7 +19,7 @@ export type Package = {
   name: string;
   eyebrow: string;
   description: string;
-  price: number; // USD, "From" price
+  price: number; // AUD, "From" price, excl. GST
   popular: boolean;
   features: string[];
 };

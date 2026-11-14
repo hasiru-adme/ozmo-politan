@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/Toast";
+import { inputClass, label } from "@/components/admin/ui";
 
 const STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 
@@ -13,6 +14,7 @@ export default function StatusSelect({ ticketId, currentStatus }: { ticketId: st
   const [loading, setLoading] = useState(false);
 
   async function handleChange(newStatus: string) {
+    const previous = status;
     setStatus(newStatus);
     setLoading(true);
     try {
@@ -26,7 +28,7 @@ export default function StatusSelect({ ticketId, currentStatus }: { ticketId: st
       router.refresh();
     } catch {
       toast("Failed to update status", "error");
-      setStatus(currentStatus);
+      setStatus(previous); // roll back to what was actually saved
     } finally {
       setLoading(false);
     }
@@ -37,9 +39,14 @@ export default function StatusSelect({ ticketId, currentStatus }: { ticketId: st
       value={status}
       disabled={loading}
       onChange={(e) => handleChange(e.target.value)}
-      className="border border-sage-light rounded-lg px-3 py-1.5 text-sm bg-white"
+      aria-label="Ticket status"
+      className={`${inputClass} !w-auto`}
     >
-      {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+      {STATUSES.map((s) => (
+        <option key={s} value={s}>
+          {label(s)}
+        </option>
+      ))}
     </select>
   );
 }

@@ -12,7 +12,12 @@ export async function POST(req: NextRequest) {
 
   try {
     // Verify the token is fresh (issued in the last 5 minutes) before creating a long-lived cookie
-    await adminAuth.verifyIdToken(idToken);
+    const decoded = await adminAuth.verifyIdToken(idToken);
+
+    // Email verify nathnam session hadanna epa
+    if (!decoded.email_verified) {
+      return NextResponse.json({ error: "Email not verified" }, { status: 403 });
+    }
 
     const sessionCookie = await adminAuth.createSessionCookie(idToken, {
       expiresIn: SESSION_EXPIRES_IN,

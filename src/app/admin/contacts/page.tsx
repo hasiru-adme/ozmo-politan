@@ -1,15 +1,29 @@
+import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { PageHeader } from "@/components/admin/ui";
 import ContactList from "./ContactList";
 
 export default async function ContactsPage() {
+  await requireAdmin();
   const submissions = await prisma.contactSubmission.findMany({
     orderBy: { createdAt: "desc" },
+    take: 200, // hard cap so the page can't grow without limit
   });
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6">Contact Submissions</h1>
-      <ContactList submissions={submissions} />
+    <div>
+      <PageHeader title="Contact submissions" description="Enquiries from the website contact form." />
+      <ContactList
+        submissions={submissions.map((s) => ({
+          id: s.id,
+          name: s.name,
+          email: s.email,
+          phone: s.phone,
+          message: s.message,
+          status: s.status,
+          createdAt: s.createdAt.toISOString(),
+        }))}
+      />
     </div>
   );
 }

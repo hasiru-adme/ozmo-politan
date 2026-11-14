@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Mail, Phone } from "lucide-react";
 import { useToast } from "@/components/Toast";
+import { Card, EmptyState, StatusBadge, formatDate, inputClass, label } from "@/components/admin/ui";
+
+type Status = "NEW" | "CONTACTED" | "ARCHIVED";
 
 type Submission = {
   id: string;
@@ -10,24 +14,25 @@ type Submission = {
   email: string;
   phone: string | null;
   message: string;
-  status: "NEW" | "CONTACTED" | "ARCHIVED";
-  createdAt: string | Date;
+  status: Status;
+  createdAt: string;
 };
 
-const statusStyles: Record<string, string> = {
-  NEW: "bg-gold-light text-gold-dark",
-  CONTACTED: "bg-sage/20 text-sage-dark",
-  ARCHIVED: "bg-gray-100 text-gray-500",
-};
+const FILTERS = ["ALL", "NEW", "CONTACTED", "ARCHIVED"] as const;
 
 export default function ContactList({ submissions }: { submissions: Submission[] }) {
   const router = useRouter();
   const toast = useToast();
-  const [filter, setFilter] = useState("ALL");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("ALL");
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  const countOf = (f: (typeof FILTERS)[number]) =>
+    f === "ALL" ? submissions.length : submissions.filter((s) => s.status === f).length;
 
   const filtered = submissions.filter((s) => filter === "ALL" || s.status === filter);
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, status: Status) {
+    setPendingId(id);
     try {
       const res = await fetch(`/api/admin/contacts/${id}`, {
         method: "PATCH",
@@ -35,59 +40,73 @@ export default function ContactList({ submissions }: { submissions: Submission[]
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error();
+      toast(`Marked as ${label(status).toLowerCase()}`);
       router.refresh();
     } catch {
       toast("Failed to update status", "error");
+    } finally {
+      setPendingId(null);
     }
   }
 
   return (
     <div>
-      <div className="flex gap-2 mb-5">
-        {["ALL", "NEW", "CONTACTED", "ARCHIVED"].map((s) => (
+      <div className="mb-5 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
           <button
-            key={s}
-            onClick={() => setFilter(s)}
-            className={`text-xs px-3 py-1.5 rounded-full font-medium transition ${
-              filter === s ? "bg-sage-dark text-white" : "bg-white border border-sage-light text-sage-dark"
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              filter === f
+                ? "border-charcoal bg-charcoal text-white"
+                : "border-line bg-surface text-muted hover:text-ink"
             }`}
           >
-            {s}
+            {label(f)} <span className="opacity-60">{countOf(f)}</span>
           </button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="p-8 rounded-xl bg-sage-light/30 text-center text-sm text-sage-dark">No submissions.</div>
+        <EmptyState title="No submissions" hint="Nothing matches this filter." />
       ) : (
         <div className="flex flex-col gap-3">
           {filtered.map((s) => (
-            <div key={s.id} className="bg-white border border-sage-light rounded-xl p-5">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <p className="font-medium">{s.name}</p>
-                  <p className="text-xs text-sage-dark">{s.email}{s.phone ? ` · ${s.phone}` : ""}</p>
+            <Card key={s.id} className="p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium">{s.name}</p>
+                    <StatusBadge status={s.status} />
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                    <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">
+                      <Mail size={13} /> {s.email}
+                    </a>
+                    {s.phone && (
+                      <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">
+                        <Phone size={13} /> {s.phone}
+                      </a>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusStyles[s.status]}`}>
-                    {s.status}
-                  </span>
-                  <select
-                    value={s.status}
-                    onChange={(e) => updateStatus(s.id, e.target.value)}
-                    className="text-xs border border-sage-light rounded-lg px-2 py-1 bg-white"
-                  >
-                    <option value="NEW">New</option>
-                    <option value="CONTACTED">Contacted</option>
-                    <option value="ARCHIVED">Archived</option>
-                  </select>
-                </div>
+
+                <select
+                  value={s.status}
+                  disabled={pendingId === s.id}
+                  onChange={(e) => updateStatus(s.id, e.target.value as Status)}
+                  aria-label={`Status for ${s.name}`}
+                  className={`${inputClass} !w-auto !py-1.5 text-xs`}
+                >
+                  <option value="NEW">New</option>
+                  <option value="CONTACTED">Contacted</option>
+                  <option value="ARCHIVED">Archived</option>
+                </select>
               </div>
-              <p className="text-sm text-gray-600 mt-2">{s.message}</p>
-              <p className="text-xs text-gray-400 mt-3">
-                {new Date(s.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-              </p>
-            </div>
+
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink/80">{s.message}</p>
+              <p className="mt-3 text-xs text-muted">{formatDate(s.createdAt, true)}</p>
+            </Card>
           ))}
         </div>
       )}

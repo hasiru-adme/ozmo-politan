@@ -9,19 +9,19 @@ const ease = [0.22, 1, 0.36, 1] as const;
 const faqs = [
   {
     q: "How much does it cost?",
-    a: "Packages start from A$[X] (AUD, GST [inclusive/exclusive]). The final quote depends on scope, and we confirm it in writing before any work starts. Third-party software, hosting and usage fees are [included / charged separately].",
+    a: "Packages start from A$2,500 (AUD, GST exclusive). The final quote depends on scope, and we confirm it in writing before any work starts. Third-party costs such as hosting, domain registration, paid software licences and usage-based fees (for example SMS or AI usage) are charged separately at cost. We list each one in your quote so there are no surprises.",
   },
   {
     q: "How long does a project take?",
-    a: "A typical website or single workflow takes around [X–Y weeks]. We give you a timeline during the free call, once we understand what you need.",
+    a: "A typical website or single workflow takes around 3–6 weeks from the day we have your content and approvals. Larger projects take longer. We give you a firm timeline during the free call, once we understand what you need.",
   },
   {
     q: "Do I own my website and systems?",
-    a: "[Yes, you own your content, domain and accounts. / Describe your ownership terms here.] This is something to state clearly, because it is one of the first things business owners ask.",
+    a: "Yes. You own your content, your domain and your accounts, and these are registered in your name from day one. Once your final invoice is paid, you also own the custom work we build for you. If you ever leave, we hand over everything you need to move on.",
   },
   {
     q: "What happens after launch?",
-    a: "You get [3 months] of support after launch. After that you can choose a monthly managed service covering hosting, maintenance, security, backups and technical support.",
+    a: "You get 3 months of support after launch, covering bug fixes and small adjustments at no extra charge. After that you can choose a monthly managed service covering hosting, maintenance, security, backups and technical support.",
   },
   {
     q: "Do I need to understand the technology?",
@@ -33,7 +33,7 @@ const faqs = [
   },
   {
     q: "Is there a lock-in contract?",
-    a: "[State your real terms: minimum term for payment plans, notice period for managed services, and anything else that applies.]",
+    a: "No lock-in. Projects are billed in stages, and payment plans have no minimum term beyond the agreed instalments. Managed services run month to month, and you can cancel with 30 days' written notice. Anything else is spelled out in your written quote before you commit.",
   },
 ];
 

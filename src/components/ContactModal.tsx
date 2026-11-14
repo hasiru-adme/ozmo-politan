@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { lockScroll } from "@/lib/scrollLock";
 import {
   motion,
   AnimatePresence,
@@ -164,15 +165,14 @@ export default function ContactModal({
   /* ---------- scroll lock + Escape + initial focus ---------- */
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     const focusTimer = setTimeout(() => closeRef.current?.focus(), 150);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
       clearTimeout(focusTimer);
     };
@@ -224,7 +224,8 @@ export default function ContactModal({
       {open && (
         <motion.div
           key="contact-modal"
-          className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto p-4"
+          data-lenis-prevent
+          className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto overscroll-contain p-4 short:p-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -253,7 +254,7 @@ export default function ContactModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative w-full max-w-md"
+            className="relative my-auto w-full max-w-md"
             style={{ transformPerspective: 1100 }}
             initial={{ opacity: 0, y: 50, rotateX: -20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}

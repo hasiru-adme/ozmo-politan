@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { categories } from "@/lib/packagesData";
+import {
+  getManagedFee,
+  MANAGED_NOTICE_DAYS,
+  SUPPORT_MONTHS,
+} from "@/lib/packageTerms";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -142,17 +147,22 @@ export default function PackagesSection({
   const scrollRow = (dir: 1 | -1) =>
     rowRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
 
-  const getMonthlyPrice = (price: number) => {
-    if (selectedPlan === "full") return price;
-    return Math.ceil(price / Number(selectedPlan));
-  };
-
   const fmt = (n: number) => n.toLocaleString("en-AU");
+
+  // Instalments add up to exactly the project price (no interest or fees).
+  // The final payment absorbs any rounding difference.
+  const getSchedule = (price: number) => {
+    if (selectedPlan === "full") return null;
+    const months = Number(selectedPlan);
+    const instalment = Math.ceil(price / months);
+    const last = price - instalment * (months - 1);
+    return { months, instalment, last };
+  };
 
   return (
     <section
       id="packages"
-      className="relative overflow-hidden bg-sand px-[5vw] py-[100px] md:px-[6vw] md:py-[150px]"
+      className="relative overflow-hidden bg-sand px-[5vw] py-[100px] md:px-[6vw] md:py-[150px] short:py-14"
     >
       {/* Background atmosphere */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -168,7 +178,7 @@ export default function PackagesSection({
             delay={0.05}
             stagger={0.065}
             duration={0.6}
-            className="text-[clamp(42px,6vw,82px)] leading-[0.95] tracking-[-0.05em] text-ink"
+            className="text-[clamp(42px,6vw,82px)] leading-[0.95] tracking-[-0.05em] text-ink short:text-[clamp(30px,5vw,48px)]"
           />
 
           <AnimatedWords
@@ -176,7 +186,7 @@ export default function PackagesSection({
             delay={0.2}
             stagger={0.065}
             duration={0.6}
-            className="mt-1 text-[clamp(42px,6vw,82px)] leading-[0.95] tracking-[-0.05em] text-accent-deep"
+            className="mt-1 text-[clamp(42px,6vw,82px)] leading-[0.95] tracking-[-0.05em] text-accent-deep short:text-[clamp(30px,5vw,48px)]"
           />
 
           <AnimatedWords
@@ -184,12 +194,12 @@ export default function PackagesSection({
             delay={0.3}
             stagger={0.025}
             duration={0.45}
-            className="mx-auto mt-7 max-w-[650px] text-base leading-[1.75] text-muted md:text-lg"
+            className="mx-auto mt-7 max-w-[650px] text-base leading-[1.75] text-muted md:text-lg short:mt-4 short:text-sm"
           />
         </div>
 
         {/* CATEGORY SELECTOR */}
-        <Reveal delay={0.2} className="mx-auto mt-12 max-w-[1000px]">
+        <Reveal delay={0.2} className="mx-auto mt-12 max-w-[1000px] short:mt-8">
           <div className="rounded-[24px] border border-black/[0.07] bg-white/70 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.04)] backdrop-blur-xl">
             <div className="mb-3 px-3 pt-2 text-left">
               <p className="text-xs font-bold uppercase tracking-[0.13em] text-muted">
@@ -278,7 +288,7 @@ export default function PackagesSection({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4 short:grid-cols-4">
               {paymentPlans.map((plan) => {
                 const active = selectedPlan === plan.id;
 
@@ -317,26 +327,66 @@ export default function PackagesSection({
                 );
               })}
             </div>
+
+            {/* CONFIRM: only keep this line if instalment plans really carry no interest or surcharge */}
+            <p className="px-3 pt-3 text-left text-xs text-muted">
+              Instalment plans add no interest or extra fees. The total project cost is the same
+              whichever option you choose.
+            </p>
+
+            {/* Customisation note */}
+            <p className="px-3 pb-2 pt-2 text-left text-xs text-muted">
+              Not sure which package fits? Every package can be tailored to your business.
+              Talk to us and we&apos;ll adjust the scope and price together.
+            </p>
           </div>
         </Reveal>
 
         {/* PACKAGE CARDS */}
-        <div key={activeCategory.id} className="mt-10 grid gap-5 lg:grid-cols-3">
+        <div key={activeCategory.id} className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3 short:mt-6">
           {activeCategory.packages.map((pkg, index) => {
-            const monthly = getMonthlyPrice(pkg.price);
+            const schedule = getSchedule(pkg.price);
+            const managedFee = getManagedFee(activeCategory.id, index);
+            const hasHosting = pkg.features.some((f) => /hosting/i.test(f));
+            const pop = pkg.popular;
+
+            const rows: { label: string; value: string }[] = [
+              {
+                label: "Payment period",
+                value: schedule
+                  ? `${schedule.months} monthly payments`
+                  : "Single payment",
+              },
+              {
+                label: "Hosting & support",
+                value: hasHosting
+                  ? `Hosting and ${SUPPORT_MONTHS} months support included`
+                  : `${SUPPORT_MONTHS} months support included`,
+              },
+              {
+                label: "Ongoing fee",
+                value: managedFee
+                  ? `Optional managed service from A$${fmt(managedFee)}/month after month ${SUPPORT_MONTHS}. Cancel with ${MANAGED_NOTICE_DAYS} days' notice.`
+                  : "None. No renewal or ongoing fee.",
+              },
+              {
+                label: "Not included",
+                value: "GST and third-party costs (see below)",
+              },
+            ];
 
             return (
-              <Reveal key={pkg.id} delay={index * 0.1} className="h-full">
+              <Reveal key={pkg.id} delay={index * 0.1} className="h-full md:max-lg:[&:last-child:nth-child(odd)]:col-span-2">
                 <motion.div
                   whileHover={{ y: -7 }}
                   transition={{ duration: 0.35, ease }}
                   className={`group relative flex h-full flex-col overflow-hidden rounded-[28px] border p-7 md:p-8 ${
-                    pkg.popular
+                    pop
                       ? "border-accent bg-ink text-white shadow-[0_25px_70px_rgba(0,0,0,0.18)] ring-2 ring-accent/40 lg:scale-[1.03]"
                       : "border-black/[0.07] bg-white/75 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.04)]"
                   }`}
                 >
-                  {pkg.popular && (
+                  {pop && (
                     <div className="absolute right-5 top-5 flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-bold uppercase tracking-[0.1em] text-ink">
                       <Sparkles size={11} />
                       Most Popular
@@ -345,7 +395,7 @@ export default function PackagesSection({
 
                   <div
                     className={`pointer-events-none absolute -right-24 -top-24 h-48 w-48 rounded-full blur-[80px] transition-opacity duration-500 ${
-                      pkg.popular
+                      pop
                         ? "bg-accent/20"
                         : "bg-accent/[0.06] opacity-0 group-hover:opacity-100"
                     }`}
@@ -354,7 +404,7 @@ export default function PackagesSection({
                   <div className="relative z-10">
                     <span
                       className={`text-xs font-bold uppercase tracking-[0.16em] ${
-                        pkg.popular ? "text-white/60" : "text-muted"
+                        pop ? "text-white/60" : "text-muted"
                       }`}
                     >
                       {pkg.eyebrow}
@@ -364,53 +414,117 @@ export default function PackagesSection({
 
                     <p
                       className={`mt-3 min-h-[70px] text-sm leading-[1.65] ${
-                        pkg.popular ? "text-white/70" : "text-muted"
+                        pop ? "text-white/70" : "text-muted"
                       }`}
                     >
                       {pkg.description}
                     </p>
 
-                    {/* Price */}
+                    {/* Price: total first, payment schedule second */}
                     <div
                       className={`mt-7 border-y py-5 ${
-                        pkg.popular ? "border-white/10" : "border-black/[0.07]"
+                        pop ? "border-white/10" : "border-black/[0.07]"
                       }`}
                     >
                       <span
                         className={`text-xs uppercase tracking-[0.12em] ${
-                          pkg.popular ? "text-white/60" : "text-muted"
+                          pop ? "text-white/60" : "text-muted"
                         }`}
                       >
-                        From
+                        Total project cost, from
                       </span>
 
                       <div className="mt-1 flex items-end gap-2">
                         <motion.span
-                          key={`${pkg.id}-${selectedPlan}`}
+                          key={`${pkg.id}-total`}
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.35, ease }}
                           className="text-[36px] font-medium tracking-[-0.04em]"
                         >
-                          A${selectedPlan === "full" ? fmt(pkg.price) : fmt(monthly)}
+                          A${fmt(pkg.price)}
                         </motion.span>
 
                         <span
-                          className={`mb-1.5 text-xs ${pkg.popular ? "text-white/60" : "text-muted"}`}
+                          className={`mb-1.5 text-xs ${pop ? "text-white/60" : "text-muted"}`}
                         >
-                          AUD {selectedPlan === "full" ? "one-time" : "/ month"}
+                          AUD + GST
                         </span>
                       </div>
 
-                      {selectedPlan !== "full" && (
-                        <p className={`mt-1 text-xs ${pkg.popular ? "text-accent" : "text-muted"}`}>
-                          {selectedPlan} month payment plan
-                        </p>
-                      )}
+                      <motion.div
+                        key={`${pkg.id}-${selectedPlan}`}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease }}
+                        className={`mt-4 rounded-2xl px-4 py-3 ${
+                          pop ? "bg-white/[0.08]" : "bg-black/[0.04]"
+                        }`}
+                      >
+                        {schedule ? (
+                          <>
+                            <p className="text-sm font-semibold">
+                              {schedule.months} × A${fmt(schedule.instalment)}
+                              <span className={pop ? "text-white/60" : "text-muted"}>
+                                {" "}
+                                / month
+                              </span>
+                            </p>
+                            <p className={`mt-0.5 text-xs ${pop ? "text-accent" : "text-muted"}`}>
+                              {schedule.last !== schedule.instalment
+                                ? `Final payment A$${fmt(schedule.last)}. `
+                                : ""}
+                              Total A${fmt(pkg.price)} + GST. No interest.
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm font-semibold">
+                              A${fmt(pkg.price)}
+                              <span className={pop ? "text-white/60" : "text-muted"}>
+                                {" "}
+                                one-time
+                              </span>
+                            </p>
+                            <p className={`mt-0.5 text-xs ${pop ? "text-accent" : "text-muted"}`}>
+                              Single payment. Nothing more to pay for the build.
+                            </p>
+                          </>
+                        )}
+                      </motion.div>
                     </div>
 
+                    {/* Terms */}
+                    <dl className="mt-5 space-y-3">
+                      {rows.map((row) => (
+                        <div key={row.label} className="grid grid-cols-[104px_1fr] gap-3">
+                          <dt
+                            className={`text-xs font-bold uppercase tracking-[0.08em] ${
+                              pop ? "text-white/50" : "text-muted"
+                            }`}
+                          >
+                            {row.label}
+                          </dt>
+                          <dd
+                            className={`text-sm leading-[1.5] ${
+                              pop ? "text-white/85" : "text-ink"
+                            }`}
+                          >
+                            {row.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+
                     {/* Features */}
-                    <div className="mt-6 space-y-3">
+                    <p
+                      className={`mt-6 text-xs font-bold uppercase tracking-[0.08em] ${
+                        pop ? "text-white/50" : "text-muted"
+                      }`}
+                    >
+                      What&apos;s included
+                    </p>
+                    <div className="mt-3 space-y-3">
                       {pkg.features.map((feature, featureIndex) => (
                         <motion.div
                           key={feature}
@@ -422,12 +536,12 @@ export default function PackagesSection({
                         >
                           <span
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                              pkg.popular ? "bg-accent text-ink" : "bg-black/[0.06] text-ink"
+                              pop ? "bg-accent text-ink" : "bg-black/[0.06] text-ink"
                             }`}
                           >
                             <Check size={10} strokeWidth={3} />
                           </span>
-                          <span className={`text-sm ${pkg.popular ? "text-white/80" : "text-muted"}`}>
+                          <span className={`text-sm ${pop ? "text-white/80" : "text-muted"}`}>
                             {feature}
                           </span>
                         </motion.div>
@@ -445,17 +559,28 @@ export default function PackagesSection({
                         plan: selectedPlan,
                       })
                     }
-                    className={`group/btn relative z-10 mt-8 flex w-full items-center justify-between rounded-full px-5 py-3.5 text-sm font-bold transition-all duration-300 ${
-                      pkg.popular
+                    className={`group/btn relative z-10 mt-auto flex w-full items-center justify-between rounded-full px-5 py-3.5 text-sm font-bold transition-all duration-300 ${
+                      pop
                         ? "bg-white text-ink hover:bg-accent"
                         : "bg-ink text-white hover:bg-accent hover:text-ink"
                     }`}
+                    style={{ marginTop: "2rem" }}
                   >
                     <span>Choose {pkg.name}</span>
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10 transition-transform duration-300 group-hover/btn:translate-x-1">
                       <ArrowRight size={15} />
                     </span>
                   </button>
+
+                  {/* Customise link */}
+                  <a
+                    href="#start"
+                    className={`relative z-10 mt-3 block text-center text-xs font-semibold underline-offset-4 transition-colors hover:underline ${
+                      pop ? "text-white/70 hover:text-accent" : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    Need something different? Customise this package.
+                  </a>
                 </motion.div>
               </Reveal>
             );
@@ -463,11 +588,18 @@ export default function PackagesSection({
         </div>
 
         {/* PRICING NOTE */}
-        <p className="mx-auto mt-6 max-w-[800px] text-center text-xs text-muted md:text-sm">
-          All prices in AUD, GST [inclusive / exclusive]. Final quote depends on scope and is
-          confirmed in writing before work starts. Third-party software, hosting and usage
-          fees are [included / charged separately].
-        </p>
+        {/* CONFIRM: GST treatment and third-party terms must match your quotes and contract */}
+        <div className="mx-auto mt-8 max-w-[800px] space-y-2 text-center text-xs leading-[1.7] text-muted md:text-sm">
+          <p>
+            All prices are in AUD and exclude GST. The final quote depends on scope and is
+            confirmed in writing before work starts.
+          </p>
+          <p>
+            Third-party costs such as domain registration, paid software licences and
+            usage-based fees (for example SMS or AI usage) are charged separately at cost, and
+            each one is itemised in your quote.
+          </p>
+        </div>
 
         {/* SUPPORT MESSAGE */}
         <Reveal delay={0.25} className="mt-10">
@@ -481,7 +613,7 @@ export default function PackagesSection({
               </div>
 
               <AnimatedWords
-                text="Includes 3 months of support after launch."
+                text={`Includes ${SUPPORT_MONTHS} months of support after launch.`}
                 delay={0.1}
                 stagger={0.04}
                 duration={0.45}
@@ -500,14 +632,14 @@ export default function PackagesSection({
         </Reveal>
 
         {/* MANAGED SERVICES */}
-        <div className="mt-24">
+        <div className="mt-24 short:mt-14">
           <div className="mx-auto max-w-[700px] text-center">
             <AnimatedWords
               text="You focus on your business."
               delay={0.05}
               stagger={0.045}
               duration={0.5}
-              className="text-[clamp(30px,4vw,52px)] leading-[1] tracking-[-0.045em] text-ink"
+              className="text-[clamp(30px,4vw,52px)] leading-[1] tracking-[-0.045em] text-ink short:text-[clamp(24px,4vw,36px)]"
             />
 
             <AnimatedWords
@@ -515,7 +647,7 @@ export default function PackagesSection({
               delay={0.2}
               stagger={0.045}
               duration={0.5}
-              className="mt-1 text-[clamp(30px,4vw,52px)] leading-[1] tracking-[-0.045em] text-accent-deep"
+              className="mt-1 text-[clamp(30px,4vw,52px)] leading-[1] tracking-[-0.045em] text-accent-deep short:text-[clamp(24px,4vw,36px)]"
             />
           </div>
 
@@ -557,7 +689,7 @@ export default function PackagesSection({
         </div>
 
         {/* FINAL MESSAGE */}
-        <Reveal delay={0.3} className="mt-20 text-center">
+        <Reveal delay={0.3} className="mt-20 text-center short:mt-12">
           <div className="mx-auto h-px w-12 bg-accent" />
 
           <AnimatedWords
@@ -565,7 +697,7 @@ export default function PackagesSection({
             delay={0.1}
             stagger={0.045}
             duration={0.5}
-            className="mt-7 text-[clamp(24px,3vw,40px)] leading-[1.05] tracking-[-0.04em] text-ink"
+            className="mt-7 text-[clamp(24px,3vw,40px)] leading-[1.05] tracking-[-0.04em] text-ink short:mt-4"
           />
 
           <AnimatedWords

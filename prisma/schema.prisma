@@ -139,7 +139,7 @@ model PaymentInstallment {
 
   installmentNumber Int
   amount         Decimal           @db.Decimal(10, 2)
-  currency       String            @default("USD")
+  currency       String            @default("AUD")
   dueDate        DateTime
   paidAt         DateTime?
   status         InstallmentStatus @default(PENDING)
@@ -162,7 +162,7 @@ model Payment {
 
   projectId          String
   amount             Decimal       @db.Decimal(10, 2)
-  currency           String        @default("USD")
+  currency           String        @default("AUD")
 
   provider           String        @default("paypal")
   providerOrderId    String?       @unique   // PayPal order ID

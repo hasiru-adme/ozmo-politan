@@ -3,6 +3,9 @@
 
 @import "tailwindcss";
 
+/* Landscape phones / very short viewports. Use as `short:...` */
+@custom-variant short (@media (max-height: 520px));
+
 @theme {
   /* Brand surfaces */
   --color-bg: #f7f7f4;

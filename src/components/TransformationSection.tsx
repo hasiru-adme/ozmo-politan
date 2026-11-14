@@ -7,8 +7,7 @@ import { Easing } from "framer-motion";
 import ScrollFrameBackground, { FrameSet } from "./ScrollFrameBackground";
 
 /* ------------------------------------------------------------------
-   BACKGROUND FRAMES  -> change these 4 values to match your files.
-   Example file: /public/images/transformation-frames/ezgif-frame-001.jpg
+   BACKGROUND FRAMES  
 ------------------------------------------------------------------ */
 const BG_FRAMES: FrameSet = {
   prefix: "/images/transformation-frames/ezgif-frame-",

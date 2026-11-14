@@ -13,9 +13,18 @@ export async function POST(req: NextRequest) {
   if (!projectId || !type || !totalAmount) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
-
-  const months = type === "FULL" ? 1 : numberOfMonths;
-  const installmentAmount = Math.round((totalAmount / months) * 100) / 100;
+  if (type !== "FULL" && type !== "INSTALLMENTS") {
+    return NextResponse.json({ error: "Invalid plan type" }, { status: 400 });
+  }
+  const total = Number(totalAmount);
+  if (!Number.isFinite(total) || total <= 0 || total > 1_000_000) {
+    return NextResponse.json({ error: "Invalid total amount" }, { status: 400 });
+  }
+  const months = type === "FULL" ? 1 : Number(numberOfMonths);
+  if (!Number.isInteger(months) || months < 1 || months > 36) {
+    return NextResponse.json({ error: "Months must be between 1 and 36" }, { status: 400 });
+  }
+  const installmentAmount = Math.round((total / months) * 100) / 100;
 
   const now = new Date();
   const installments = Array.from({ length: months }, (_, i) => {
@@ -23,7 +32,7 @@ export async function POST(req: NextRequest) {
     dueDate.setMonth(dueDate.getMonth() + i);
     // Last installment absorbs any rounding difference
     const amount = i === months - 1
-      ? totalAmount - installmentAmount * (months - 1)
+      ? Math.round((total - installmentAmount * (months - 1)) * 100) / 100
       : installmentAmount;
     return {
       installmentNumber: i + 1,
@@ -36,7 +45,7 @@ export async function POST(req: NextRequest) {
     data: {
       projectId,
       type,
-      totalAmount,
+      totalAmount: total,
       numberOfMonths: months,
       installments: { create: installments },
     },

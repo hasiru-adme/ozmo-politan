@@ -142,8 +142,12 @@ const [hideContent, setHideContent] = useState(false);
       const box = stickyRef.current;
       if (!canvas || !box) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = box.clientWidth * dpr;
-      canvas.height = box.clientHeight * dpr;
+      const w = Math.round(box.clientWidth * dpr);
+      const h = Math.round(box.clientHeight * dpr);
+      // skip no-op resizes (mobile URL bar) - assigning size clears the canvas
+      if (canvas.width === w && canvas.height === h) return;
+      canvas.width = w;
+      canvas.height = h;
       lastIndexRef.current = -1; // force redraw after resize
       render(currentRef.current);
     };
@@ -182,7 +186,7 @@ useEffect(() => {
       {/* sticky = stays on screen while the wrapper scrolls past */}
       <div
         ref={stickyRef}
-        className="sticky top-0 h-screen w-full overflow-hidden"
+        className="sticky top-0 h-[100svh] w-full overflow-hidden"
       >
         <canvas
           ref={canvasRef}

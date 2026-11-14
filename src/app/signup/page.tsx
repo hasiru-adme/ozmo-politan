@@ -1,17 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  signOut,
+} from "firebase/auth";
 import { auth } from "@/lib/firebase-client";
 
+function verifySettings() {
+  return { url: `${window.location.origin}/login?verified=1` };
+}
+
 export default function SignupPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -24,24 +33,35 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: cred.user.uid, email, name }),
+        body: JSON.stringify({ idToken: await cred.user.getIdToken(), name }),
       });
-
       if (!res.ok) throw new Error("Failed to create account");
 
-      const idToken = await cred.user.getIdToken(true);
-      const sessionRes = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-
-      if (!sessionRes.ok) throw new Error("Failed to create session");
-
-      router.push("/dashboard");
-      router.refresh();
+      await sendEmailVerification(cred.user, verifySettings());
+      await signOut(auth); // verify karanakan session ekak hadanna epa
+      setSentTo(email);
     } catch (err: any) {
-      setError(err.message?.includes("email-already-in-use") ? "This email is already registered" : "Something went wrong");
+      setError(
+        err.message?.includes("email-already-in-use")
+          ? "This email is already registered"
+          : "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function resend() {
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(cred.user, verifySettings());
+      await signOut(auth);
+      setInfo("Verification email sent again.");
+    } catch {
+      setError("Could not resend. Please try again in a minute.");
     } finally {
       setLoading(false);
     }
@@ -49,6 +69,41 @@ export default function SignupPage() {
 
   const inputClass =
     "w-full border border-sage-light rounded-lg px-3.5 py-2.5 text-sm bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold transition";
+
+  if (sentTo) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-sage-light/20 px-4">
+        <div className="w-full max-w-sm bg-white border border-sage-light rounded-2xl p-8 shadow-sm text-center">
+          <div className="w-12 h-12 rounded-full bg-gold mx-auto mb-4 flex items-center justify-center text-xl">
+            ✉
+          </div>
+          <h1 className="text-xl font-semibold">Check your email</h1>
+          <p className="text-sm text-sage-dark mt-2">
+            We sent a verification link to <strong>{sentTo}</strong>. Click it,
+            then log in.
+          </p>
+          <p className="text-xs text-sage-dark mt-2">
+            Can&apos;t see it? Check your spam folder.
+          </p>
+          {error && <p className="text-sm text-red-500 mt-3">{error}</p>}
+          {info && <p className="text-sm text-sage-dark mt-3">{info}</p>}
+          <button
+            onClick={resend}
+            disabled={loading}
+            className="mt-5 text-sm underline text-sage-dark disabled:opacity-60"
+          >
+            {loading ? "Sending..." : "Resend email"}
+          </button>
+          <a
+            href="/login"
+            className="mt-4 block bg-sage-dark text-white text-sm font-medium py-2.5 rounded-lg"
+          >
+            Go to login
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-sage-light/20 px-4">
@@ -98,7 +153,9 @@ export default function SignupPage() {
 
         <p className="text-sm text-sage-dark text-center mt-6">
           Already have an account?{" "}
-          <a href="/login" className="text-gold-dark font-medium hover:underline">Log in</a>
+          <a href="/login" className="text-gold-dark font-medium hover:underline">
+            Log in
+          </a>
         </p>
       </div>
     </div>

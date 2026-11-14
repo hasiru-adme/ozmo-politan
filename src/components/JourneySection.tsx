@@ -18,8 +18,10 @@ import {
   ArrowRight,
   MessageCircle,
   Package,
+  ArrowUpRight,
 } from "lucide-react";
 import Loop from "./Loop";
+import { drawFrame } from "@/lib/drawFrame";
 
 /* ------------------------------------------------------------------ */
 /* CONFIG                                                              */
@@ -44,8 +46,8 @@ const FRAME_MAP = Array.from({ length: TOTAL_FRAMES }, (_, i) => i).filter(
   (i) => !SKIP_RANGES.some(([a, b]) => i >= a && i <= b)
 );
 
-const FIRST_BATCH = 8; // loader එක බලාගෙන ඉන්න frames ගාණ
-const CONCURRENCY = 4; // එකවර download වෙන frames ගාණ
+const FIRST_BATCH = 8; 
+const CONCURRENCY = 4; 
 
 const END_THRESHOLD = 0.94;
 const DEBUG = false;
@@ -93,9 +95,17 @@ function Reveal({
   );
 }
 
-function AnimatedWords({ text, delay = 0 }: { text: string; delay?: number }) {
+function AnimatedWords({
+  text,
+  delay = 0,
+  className = "",
+}: {
+  text: string;
+  delay?: number;
+  className?: string;
+}) {
   return (
-    <span className="inline-flex flex-wrap gap-x-[0.22em]">
+    <span className={`inline-flex flex-wrap gap-x-[0.22em] ${className}`}>
       {text.split(" ").map((word, index) => (
         <motion.span
           key={`${word}-${index}`}
@@ -126,9 +136,9 @@ function FrameStage() {
 
   const imagesRef = useRef<Map<number, HTMLImageElement>>(new Map());
   const mobileRef = useRef(false);
-  const genRef = useRef(0); // effect restart වුණාම (Strict Mode) පරණ loaders නවත්තන්න
+  const genRef = useRef(0); 
 
-  const posRef = useRef(0); // දැනට පෙන්නන real frame
+  const posRef = useRef(0);  
   const lastDrawnRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -138,25 +148,20 @@ function FrameStage() {
   const [active, setActive] = useState(0);
   const [frameIdx, setFrameIdx] = useState(0);
   const [done, setDone] = useState(false);
-
   /* ---------- draw (object-fit: cover) ---------- */
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
 
     const ok = (im?: HTMLImageElement) =>
       !!im && im.complete && im.naturalWidth > 0;
 
-    // 1) ඉල්ලපු frame එක, නැත්නම් ළඟම load වෙච්ච පස්සට frame එක
     let idx = posRef.current;
     let img = imagesRef.current.get(idx);
     while (!ok(img) && idx > 0) {
       idx--;
       img = imagesRef.current.get(idx);
     }
-    // 2) තාම නැත්නම් ඉස්සරහට හොයනවා
     if (!ok(img)) {
       idx = posRef.current;
       while (!ok(img) && idx < TOTAL_FRAMES - 1) {
@@ -169,13 +174,7 @@ function FrameStage() {
     if (lastDrawnRef.current === idx) return;
     lastDrawnRef.current = idx;
 
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    drawFrame(canvas, img);
   }, []);
 
   const scheduleDraw = useCallback(() => {
@@ -192,8 +191,13 @@ function FrameStage() {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(canvas.clientWidth * dpr);
-      canvas.height = Math.round(canvas.clientHeight * dpr);
+      const w = Math.round(canvas.clientWidth * dpr);
+      const h = Math.round(canvas.clientHeight * dpr);
+      // mobile URL-bar show/hide fires resize; skip if nothing changed
+      // (assigning width/height clears the canvas and causes flicker)
+      if (canvas.width === w && canvas.height === h) return;
+      canvas.width = w;
+      canvas.height = h;
       lastDrawnRef.current = null;
       draw();
     };
@@ -202,11 +206,11 @@ function FrameStage() {
     return () => window.removeEventListener("resize", resize);
   }, [draw]);
 
-  /* ---------- load: frame එකක් එක පාරයි, අනුපිළිවෙලට ---------- */
+  /* ---------- load: frame  ---------- */
   useEffect(() => {
     const gen = ++genRef.current;
     const images = imagesRef.current;
-    mobileRef.current = window.innerWidth < 768;
+    mobileRef.current = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
     readyRef.current = false;
     setReady(false);
     setLoadPercent(0);
@@ -235,17 +239,15 @@ function FrameStage() {
           }
         }
 
-        // තාම කිසිවක් draw කරලා නැත්නම්, නැත්නම් දැන් පෙන්නන්න ඕන frame එක නම්
         if (lastDrawnRef.current === null || i === posRef.current) {
           lastDrawnRef.current = null;
           scheduleDraw();
         }
-        loadOne(); // ඊළඟ frame එක
+        loadOne();  
       };
 
       img.onerror = () => {
         if (gen !== genRef.current) return;
-        // frame එක නැත්නම් අතහැරලා ඊළඟ එකට යනවා. ready වෙන්න බලාගෙන ඉන්න එපා
         if (!readyRef.current && i < FIRST_BATCH) {
           readyRef.current = true;
           setReady(true);
@@ -259,7 +261,7 @@ function FrameStage() {
     for (let c = 0; c < CONCURRENCY; c++) loadOne();
 
     return () => {
-      genRef.current++; // පරණ loaders ඔක්කොම invalid
+      genRef.current++;  
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -269,7 +271,7 @@ function FrameStage() {
     };
   }, [scheduleDraw]);
 
-  /* ---------- scroll -> frame (Lenis දැනටමත් smooth කරනවා) ---------- */
+  /* ---------- scroll -> frame  ---------- */
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ["start start", "end end"],
@@ -314,7 +316,7 @@ function FrameStage() {
       className="relative mt-16 h-[280vh] md:h-[400vh]"
     >
       {/* STICKY STAGE (full screen) */}
-      <div className="sticky top-0 h-screen w-full">
+      <div className="sticky top-0 h-[100svh] w-full">
         <div className="relative h-full w-full overflow-hidden bg-bg">
           {/* CANVAS */}
           <canvas
@@ -357,10 +359,10 @@ function FrameStage() {
             )}
           </AnimatePresence>
 
-          {/* OVERLAY (SHOW_OVERLAY = true නම් පමණයි) */}
+          {/* OVERLAY (SHOW_OVERLAY = true  ) */}
           {SHOW_OVERLAY && (
             <>
-              <div className="absolute left-[5vw] right-[5vw] top-6 z-10 flex items-start justify-between md:left-[6vw] md:right-[6vw] md:top-8">
+              <div className="absolute left-[5vw] right-[5vw] top-6 z-10 flex items-start justify-between md:left-[6vw] md:right-[6vw] md:top-8 short:top-3">
                 <span className="text-[10px] tracking-[0.12em] text-neutral-600">
                   {current.n} / 06
                 </span>
@@ -373,7 +375,7 @@ function FrameStage() {
                 </span>
               </div>
 
-              <div className="absolute bottom-8 left-[5vw] right-[5vw] z-10 flex items-end justify-between gap-6 md:bottom-10 md:left-[6vw] md:right-[6vw]">
+              <div className="absolute bottom-8 left-[5vw] right-[5vw] z-10 flex items-end justify-between gap-6 md:bottom-10 md:left-[6vw] md:right-[6vw] short:bottom-4">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={current.title}
@@ -382,10 +384,10 @@ function FrameStage() {
                     exit={{ opacity: 0, y: -16 }}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    <h3 className="text-[40px] leading-none tracking-[-0.04em] text-neutral-900 sm:text-[56px] md:text-[72px]">
+                    <h3 className="text-[40px] leading-none tracking-[-0.04em] text-neutral-900 sm:text-[56px] md:text-[72px] short:text-[34px]">
                       {current.title}
                     </h3>
-                    <p className="mt-3 max-w-[340px] text-[13px] leading-[1.6] text-neutral-700 md:text-[15px]">
+                    <p className="mt-3 max-w-[340px] text-[13px] leading-[1.6] text-neutral-700 md:text-[15px] short:mt-2 short:text-[12px] short:leading-[1.45]">
                       {current.text}
                     </p>
                   </motion.div>
@@ -418,7 +420,7 @@ function FrameStage() {
             style={{ pointerEvents: done ? "auto" : "none" }}
             tabIndex={done ? 0 : -1}
             aria-hidden={!done}
-            className="absolute bottom-8 left-[5vw] z-20 inline-flex items-center gap-2.5 rounded-full bg-accent px-5 py-3.5 text-[14px] font-bold text-black shadow-[0_12px_30px_rgba(243,181,27,0.3)] md:bottom-10 md:left-[6vw] md:px-6 md:py-4 md:text-xs"
+            className="absolute bottom-8 left-[5vw] z-20 inline-flex items-center gap-2.5 rounded-full bg-accent px-5 py-3.5 text-[14px] font-bold text-black shadow-[0_12px_30px_rgba(243,181,27,0.3)] md:bottom-10 md:left-[6vw] md:px-6 md:py-4 md:text-xs short:bottom-4 short:py-2.5 md:short:py-2.5"
           >
             {done && (
               <motion.span
@@ -466,7 +468,7 @@ function FrameStage() {
             style={{ pointerEvents: done ? "auto" : "none" }}
             tabIndex={done ? 0 : -1}
             aria-hidden={!done}
-            className="absolute bottom-8 right-[5vw] z-20 inline-flex items-center gap-2.5 rounded-full bg-black px-5 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] md:bottom-10 md:right-[6vw] md:px-6 md:py-4 md:text-xs"
+            className="absolute bottom-8 right-[5vw] z-20 inline-flex items-center gap-2.5 rounded-full bg-black px-5 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] md:bottom-10 md:right-[6vw] md:px-6 md:py-4 md:text-xs short:bottom-4 short:py-2.5 md:short:py-2.5"
           >
             {done && (
               <motion.span
@@ -537,10 +539,10 @@ function FrameStage() {
 /* ------------------------------------------------------------------ */
 
 export default function JourneySection() {
+  const ease = [0.22, 1, 0.36, 1] as const;
   return (
     // overflow-x-clip (NOT overflow-hidden): overflow-hidden breaks position: sticky
     <section className="relative overflow-x-clip bg-bg pb-[100px] pt-[100px] md:pb-[145px] md:pt-[145px]">
-      {/* Background glow: screen එකේ ඉන්නකොට විතරක් loop වෙනවා */}
       <Loop
         className="pointer-events-none absolute right-[-250px] top-[10%] h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(243,181,27,0.08),transparent_68%)]"
         animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0.8, 0.5] }}
@@ -550,46 +552,76 @@ export default function JourneySection() {
 
       <div className="relative z-10">
         {/* HEADER (padded) */}
-        <div className="px-[5vw] md:px-[6vw]">
-          <h2 className="max-w-[950px] text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em]">
-            <AnimatedWords text="We build your digital system." delay={0.05} />
-            <br />
-            <span className="text-[#d88900]">
-              <AnimatedWords text="Step by step." delay={0.3} />
-            </span>
-          </h2>
+       {/* HEADER (padded, centered) */}
+<div className="px-[5vw] text-center md:px-[6vw]">
+  <h2 className="mx-auto max-w-[950px] text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em]">
+    <AnimatedWords
+      text="We build your digital system."
+      delay={0.05}
+      className="justify-center"
+    />
+    <br />
+    <span className="text-[#d88900]">
+      <AnimatedWords
+        text="Step by step."
+        delay={0.3}
+        className="justify-center"
+      />
+    </span>
+  </h2>
 
-          <Reveal delay={0.15}>
-            <p className="mt-7 max-w-[540px] text-[15px] leading-[1.7] text-gray-500 sm:text-[18px]">
-              You don&apos;t need to change everything at once. We build the
-              right pieces, connect them together, and improve them as your
-              business grows.
-            </p>
-          </Reveal>
-        </div>
-
+  <Reveal delay={0.15}>
+    <p className="mx-auto mt-7 max-w-[540px] text-[15px] leading-[1.7] text-gray-500 sm:text-[18px]">
+      You don&apos;t need to change everything at once. We build the
+      right pieces, connect them together, and improve them as your
+      business grows.
+    </p>
+  </Reveal>
+</div>
         {/* SCROLL-SCRUBBED FRAME STAGE */}
         <FrameStage />
 
         {/* BOTTOM STATEMENT (padded) */}
-        <div className="px-[5vw] md:px-[6vw]">
-          <Reveal delay={0.2}>
-            <div className="mt-16 flex flex-col justify-between gap-6 border-t border-black/10 pt-7 md:mt-24 md:flex-row md:items-center">
-              <p className="max-w-[430px] text-[13px] leading-[1.6] text-gray-500">
-                One connected system. Built around how your business actually
-                works.
-              </p>
+       
+        <div className="mx-auto max-w-[1500px] px-[5vw] md:px-[6vw]">
 
-              <motion.a
-                href="#solutions"
-                whileHover={{ y: -3 }}
-                className="inline-flex items-center gap-2 text-[14px] font-bold uppercase tracking-[0.12em]"
-              >
-                Find your solution
-                <ArrowRight size={14} />
-              </motion.a>
-            </div>
-          </Reveal>
+          <motion.div
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.8, ease }}
+                  className="mt-24 border-t border-black/10 pt-10
+                  sm:mt-28 sm:pt-14 "
+                >
+                  <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+                    <div>
+                     
+                      <h3 className="max-w-[900px] text-[clamp(34px,5.5vw,72px)]
+                      font-medium leading-[1.04] tracking-[-0.055em]">
+                            One connected system.{" "}
+                        <span className="text-[#d88900]">
+               Built around how your business actually
+                works.
+                        </span>
+                      </h3>
+                    </div>
+        
+                    <a
+                      href="#solutions"
+                      className="group inline-flex w-fit items-center gap-3
+                      border-b border-[#d88900]/50 pb-3 text-sm
+                      font-medium text-black transition-colors
+                      hover:border-[#d88900] hover:text-[#d88900]"
+                    >
+                     Find your solution
+                      <ArrowUpRight
+                        size={18}
+                        className="transition-transform duration-300
+                        group-hover:-translate-y-1 group-hover:translate-x-1"
+                      />
+                    </a>
+                  </div>
+                </motion.div>
         </div>
       </div>
     </section>

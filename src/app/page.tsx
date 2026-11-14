@@ -1,5 +1,3 @@
-import SmoothScroll from "@/components/SmoothScroll";
-import SiteLoader from "@/components/SiteLoader";
 import HeroSection from "@/components/HeroSection";
 import ProblemSection from "@/components/ProblemSection";
 import QuestionSection from "@/components/QuestionSection";
@@ -15,14 +13,13 @@ import FinalCtaSection from "@/components/FinalCtaSection";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollVideoBackground from "@/components/ScrollVideoBackground";
 import WhoWeHelpSection from "@/components/WhoWeHelpSection";
+import PackagesWithCheckout from "@/components/PackagesWithCheckout";
 
 export default function Home() {
   return (
     <>
        <ScrollVideoBackground />
       <main className="relative z-10">
-      <SmoothScroll />
-      <SiteLoader />
 
       {/* 1 */}
       <HeroSection />
@@ -58,7 +55,7 @@ export default function Home() {
 
       {/* 9 */}
       <div id="start">
-        <PackagesWithModal />
+        <PackagesWithCheckout />
         <FinalCtaSection />
       </div>
 

@@ -1,39 +1,53 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  PayPalProvider,
+  PayPalOneTimePaymentButton,
+  OnApproveDataOneTimePayments,
+} from "@paypal/react-paypal-js/sdk-v6";
 import { useToast } from "@/components/Toast";
+import { createOrder, captureOrder } from "@/lib/paypal-actions";
 
 export default function PayButton({ installmentId }: { installmentId: string }) {
   const router = useRouter();
   const toast = useToast();
-  const [loading, setLoading] = useState(false);
-
-  async function handlePay() {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/payments/mock-pay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ installmentId }),
-      });
-      if (!res.ok) throw new Error((await res.json()).error || "Payment failed");
-      toast("Payment successful");
-      router.refresh();
-    } catch (err: any) {
-      toast(err.message, "error");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
-    <button
-      onClick={handlePay}
-      disabled={loading}
-      className="bg-sage-dark hover:bg-sage-dark/90 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+    <PayPalProvider
+      clientId={process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID!}
+      environment={
+        (process.env.NEXT_PUBLIC_PAYPAL_ENVIRONMENT as "sandbox" | "production") ??
+        "sandbox"
+      }
+      components={["paypal-payments"]}
+      pageType="checkout"
     >
-      {loading ? "Processing..." : "Pay Now"}
-    </button>
+      <PayPalOneTimePaymentButton
+        createOrder={async () => {
+          try {
+            const { id } = await createOrder(installmentId);
+            return { orderId: id };
+          } catch (err) {
+            toast(err instanceof Error ? err.message : "Could not start payment", "error");
+            throw err;
+          }
+        }}
+        onApprove={async ({ orderId }: OnApproveDataOneTimePayments) => {
+          try {
+            const { ok } = await captureOrder(orderId);
+            if (ok) {
+              toast("Payment successful");
+              router.refresh();
+            } else {
+              toast("Payment failed, please try again", "error");
+            }
+          } catch (err) {
+            toast(err instanceof Error ? err.message : "Payment failed", "error");
+          }
+        }}
+        presentationMode="auto"
+      />
+    </PayPalProvider>
   );
 }

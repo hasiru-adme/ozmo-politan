@@ -33,7 +33,7 @@ const needs = [
   },
 ];
 
-const AUTOPLAY_MS = 3200; // හැම card එකකම highlight වෙන වෙලාව
+const AUTOPLAY_MS = 3200; 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* --------------------------------
@@ -74,7 +74,7 @@ function Reveal({
 }
 
 /* --------------------------------
-   WORD BY WORD TEXT (blur filter අයින් කළා, once: true)
+   WORD BY WORD TEXT 
 -------------------------------- */
 
 function AnimatedWords({
@@ -145,7 +145,6 @@ function CardText({
 
 /* --------------------------------
    NEED CARD
-   on = selected නැත්නම් autoplay එකෙන් highlight වෙලා ඉන්න card එක
 -------------------------------- */
 
 function NeedCard({
@@ -192,14 +191,13 @@ function NeedCard({
       whileHover={{ y: -10 }}
       whileTap={{ scale: 0.985 }}
       transition={{ duration: 0.5, ease }}
-      className={`group relative flex min-h-[390px] w-full flex-col overflow-hidden rounded-[28px] border p-7 text-left outline-none transition-[background,border-color,box-shadow] duration-700 focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`group relative flex min-h-[390px] short:min-h-[300px] w-full flex-col overflow-hidden rounded-[28px] border p-7 text-left outline-none transition-[background,border-color,box-shadow] duration-700 focus-visible:ring-2 focus-visible:ring-accent ${
         on
           ? "border-neutral-900 bg-neutral-900 text-white shadow-[0_30px_80px_rgba(0,0,0,0.2)]"
           : "border-neutral-200 bg-[#fafaf8] hover:border-neutral-900 hover:bg-neutral-900 hover:text-white hover:shadow-[0_30px_70px_rgba(0,0,0,0.16)]"
       }`}
     >
-      {/* autoplay aurora: card එක "on" වෙලා ඉන්නකොට විතරයි mount වෙන්නේ.
-          blur-3xl වෙනුවට radial-gradient, screen එකෙන් පිටත loop නවතිනවා */}
+  
       {on && (
         <>
           <Loop
@@ -227,7 +225,7 @@ function NeedCard({
         style={{ background: spotlight }}
       />
 
-      {/* shimmer sweep: active වෙනකොට එක පාරක් යනවා (left වෙනුවට transform) */}
+      {/* shimmer sweep: active*/}
       {isActive && !isSelected && (
         <motion.span
           className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent"
@@ -238,7 +236,7 @@ function NeedCard({
       )}
       <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 transition-all duration-[1100ms] ease-out group-hover:left-[130%] group-hover:opacity-100" />
 
-      {/* selected pulse ring: screen එකෙන් පිටත ගියාම නවතිනවා */}
+      {/* selected pulse ring: screen  */}
       {isSelected && (
         <Loop
           className="pointer-events-none absolute inset-0 rounded-[28px] border-2 border-accent"
@@ -248,7 +246,7 @@ function NeedCard({
         />
       )}
 
-      {/* top line: selected = full, autoplay = timer එකක් විදියට fill වෙනවා */}
+      {/* top line: selected = full, autoplay = timer  */}
       <div className="absolute left-0 right-0 top-0 h-[3px] overflow-hidden">
         {isSelected ? (
           <motion.div
@@ -362,13 +360,12 @@ function NeedCard({
 
 export default function NeedsSection() {
   const [selected, setSelected] = useState<string | null>(null);
-  const [active, setActive] = useState(0); // autoplay එකෙන් highlight වෙන card එක
+  const [active, setActive] = useState(0);  
   const [paused, setPaused] = useState(false);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const gridInView = useInView(gridRef, { amount: 0.3 });
 
-  // autoplay: card 4 එකින් එක highlight වෙනවා. hover / select කළොත් pause වෙනවා
   const running = gridInView && !paused && selected === null;
 
   useEffect(() => {
@@ -382,9 +379,8 @@ export default function NeedsSection() {
   return (
     <section
       id="needs"
-      className="relative overflow-hidden bg-white px-[5vw] py-[100px] md:px-[6vw] md:py-[140px]"
+      className="relative overflow-hidden bg-white px-[5vw] py-[100px] md:px-[6vw] md:py-[140px] short:py-14"
     >
-      {/* floating ambient blobs: blur-[110px] වෙනුවට radial-gradient, screen එකේ ඉන්නකොට විතරක් loop වෙනවා */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <Loop
           className="absolute -right-24 top-10 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(243,181,27,0.14),transparent_68%)]"
@@ -407,7 +403,7 @@ export default function NeedsSection() {
             <AnimatedWords
               delay={0.1}
               stagger={0.065}
-              className="text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em] text-neutral-900"
+              className="text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em] text-neutral-900 short:text-[clamp(28px,4.5vw,44px)]"
             >
               What does your business
             </AnimatedWords>
@@ -415,7 +411,7 @@ export default function NeedsSection() {
             <AnimatedWords
               delay={0.42}
               stagger={0.07}
-              className="text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em] text-[#d88900]"
+              className="text-[clamp(40px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.04em] text-[#d88900] short:text-[clamp(28px,4.5vw,44px)]"
             >
               need right now?
             </AnimatedWords>
@@ -435,7 +431,7 @@ export default function NeedsSection() {
           ref={gridRef}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+          className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 short:mt-8"
         >
           {needs.map(({ title, problem, solution }, i) => (
             <Reveal key={title} delay={i * 0.1} className="h-full">

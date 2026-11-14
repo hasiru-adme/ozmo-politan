@@ -9,11 +9,7 @@ declare global {
   }
 }
 
-/*
- * The ONLY Lenis instance in the app.
- * Hero reads window.__lenis for the smoothed scroll value
- * and for animated nav jumps.
- */
+
 export default function SmoothScroll() {
   useEffect(() => {
     const reduce = window.matchMedia(

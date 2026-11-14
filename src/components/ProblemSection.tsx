@@ -3,13 +3,11 @@
 import { motion, useInView } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
-import ScrollFrames from "./ScrollFrames"; // path eka oyage folder ekata anuwa wenas karanna
+import ScrollFrames from "./ScrollFrames"; 
 import Loop from "./Loop";
 
 /*
- * පරණ `problems` array එක සහ `Reveal` component එක අයින් කළා.
- * ඒවා කොහේවත් පාවිච්චි වුණේ නෑ (PROBLEM CARDS section එක හිස්).
- * ආයෙත් cards පෙන්නන්න ඕන නම් ඒවා පරණ file එකෙන් ගන්න.
+
  */
 
 function AnimatedWords({
@@ -43,10 +41,21 @@ function AnimatedWords({
 }
 
 export default function ProblemSection() {
+  // isMobile = small PORTRAIT screen (portrait frames). A phone in landscape
+  // is wide, so it gets the landscape (desktop) frames instead of a cropped
+  // portrait one.
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
+  // isShort = very low viewport (landscape phone): needs a longer pin distance
+  // and smaller text so the headline fits.
+  const [isShort, setIsShort] = useState(false);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    const check = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setIsMobile(w < 768 && h > w);
+      setIsShort(h < 520);
+    };
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -69,12 +78,12 @@ export default function ProblemSection() {
           fadeOutOnScroll
           fadeOutEnd={0.015}
           overlayClassName="bg-transparent"
-          scrollLength={250}
+          scrollLength={isShort ? 420 : 250}
           smoothness={0.08}
-          contentClassName="px-5 pt-24 sm:px-[5vw] sm:pt-28 md:px-[6vw] md:pt-32"
+          contentClassName="px-5 pt-24 sm:px-[5vw] sm:pt-28 md:px-[6vw] md:pt-32 short:pt-[92px]"
         >
           {/* HEADLINE */}
-          <h2 className="mx-auto max-w-[900px] text-center text-[clamp(30px,8.5vw,72px)] font-normal leading-[1.08] tracking-[-0.035em] sm:text-[clamp(34px,5vw,72px)]">
+          <h2 className="mx-auto max-w-[900px] text-center text-[clamp(30px,8.5vw,72px)] font-normal leading-[1.08] tracking-[-0.035em] sm:text-[clamp(34px,5vw,72px)] short:text-[clamp(24px,5vw,44px)]">
             <AnimatedWords text="Running a business" delay={0.05} />
 
             <br />
@@ -87,8 +96,7 @@ export default function ProblemSection() {
       )}
 
       {/* ───────────── NORMAL PART: scrolls after the frames finish ───────────── */}
-      <div className="relative bg-white px-5 py-16 sm:px-[5vw] sm:py-[100px] md:px-[6vw] md:py-[140px]">
-        {/* subtle background glow (screen එකේ ඉන්නකොට විතරක් loop වෙනවා) */}
+      <div className="relative bg-white px-5 py-16 sm:px-[5vw] sm:py-[100px] md:px-[6vw] md:pt-[100px] md:pb-[60px] short:py-10">
         <Loop
           className="pointer-events-none absolute -left-[250px] top-[20%] h-[550px] w-[550px] rounded-full bg-[radial-gradient(circle,rgba(243,181,27,0.08),transparent_68%)]"
           animate={{ scale: [1, 1.08, 1], opacity: [0.5, 0.8, 0.5] }}
@@ -103,20 +111,19 @@ export default function ProblemSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false, amount: 0.5 }}
             transition={{ duration: 0.7, delay: 0.2 }}
-            className="mt-20 flex flex-col items-center justify-center sm:mt-28"
+            className="mt-20 flex flex-col items-center justify-center short:mt-6"
           >
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">
-              But it doesn&apos;t have to be
+            <span className="text-[clamp(40px,5vw,72px)] leading-[0.98] tracking-[-0.04em] font-normal max-w-[950px] short:text-[clamp(26px,4.5vw,44px)]">
+              ...but it doesn&apos;t have to be.
             </span>
 
-            {/* bouncing arrow (screen එකේ ඉන්නකොට විතරක් loop වෙනවා) */}
             <Loop
-              className="mt-4 flex h-9 w-9 items-center justify-center rounded-full border border-gray-200"
+              className="mt-8 md:mt-20 short:mt-5 flex h-12 w-12 items-center justify-center rounded-full border border-gray-200"
               animate={{ y: [0, 6, 0] }}
               rest={{ y: 0 }}
               transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
             >
-              <ArrowDown size={15} className="text-gray-500" />
+              <ArrowDown size={24} className="text-gray-500" />
             </Loop>
           </motion.div>
         </div>

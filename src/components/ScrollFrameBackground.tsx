@@ -29,12 +29,7 @@ type Props = {
     className?: string;
 };
 
-/**
- * Fills its (positioned) parent with a canvas that shows frame N of an image
- * sequence, where N follows `progress`. Scroll down = plays forward,
- * scroll up = plays in reverse.
- * Frames only start downloading when the parent is close to the viewport.
- */
+
 export default function ScrollFrameBackground({
     progress,
     frames: set,

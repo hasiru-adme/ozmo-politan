@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { lockScroll } from "@/lib/scrollLock";
 import {
   AnimatePresence,
   animate,
@@ -76,11 +77,8 @@ export default function SiteLoader() {
   /* ---------- lock scroll while visible ---------- */
   useEffect(() => {
     if (!visible) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    const unlock = lockScroll();
+    return unlock;
   }, [visible]);
 
   /* ---------- preload everything ---------- */

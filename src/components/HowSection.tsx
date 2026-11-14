@@ -18,7 +18,6 @@ import PlanDownload from "./PlanDownload";
 import Loop from "./Loop";
 
 /* ---------------------------------
-   STEPS (හැම step එකකටම පොඩි "challenge" එකක්)
 ---------------------------------- */
 
 const steps = [
@@ -76,7 +75,7 @@ const XP_PER_STEP = 20;
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ---------------------------------
-   WORD BY WORD TEXT (blur filter අයින් කළා, once: true)
+   WORD BY WORD TEXT 
 ---------------------------------- */
 
 function AnimatedWords({
@@ -152,11 +151,11 @@ export default function HowSection() {
     Array(steps.length).fill(null)
   );
   const [showResult, setShowResult] = useState(false);
-  const [burst, setBurst] = useState(0); // "+20 XP" animation එක trigger කරන්න
+  const [burst, setBurst] = useState(0); // "+20 XP" animation 
 
   const completed = choices.filter(Boolean).length;
   const firstOpen = choices.findIndex((c) => !c);
-  const unlocked = firstOpen === -1 ? steps.length - 1 : firstOpen; // දැන් select කරන්න පුළුවන් වැඩිම step එක
+  const unlocked = firstOpen === -1 ? steps.length - 1 : firstOpen;  
   const xp = completed * XP_PER_STEP;
   const maxXp = steps.length * XP_PER_STEP;
   const step = steps[current];
@@ -185,7 +184,6 @@ export default function HowSection() {
       id="how"
       className="relative overflow-hidden bg-bg px-[5vw] py-[90px] md:px-[6vw] md:py-[130px]"
     >
-      {/* Ambient glow: static (animate නෑ), blur-[130px] වෙනුවට radial-gradient */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-[12%] h-[420px] w-[640px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,181,27,0.1),transparent_68%)]" />
       </div>
@@ -248,14 +246,12 @@ export default function HowSection() {
 
           {/* Path */}
           <div className="relative mx-auto w-full max-w-[820px]">
-            {/* player token (node එකෙන් node එකට spring එකකින් යනවා) */}
             <div className="pointer-events-none absolute inset-x-0 -top-10 h-8">
               <motion.div
                 className="absolute top-0 -translate-x-1/2"
                 animate={{ left: `${((current + 0.5) / steps.length) * 100}%` }}
                 transition={{ type: "spring", stiffness: 140, damping: 16 }}
               >
-                {/* bounce: screen එකේ ඉන්නකොට විතරක් loop වෙනවා */}
                 <Loop
                   animate={{ y: [0, -5, 0] }}
                   rest={{ y: 0 }}
@@ -309,7 +305,7 @@ export default function HowSection() {
                           : "border-[#d7d7d2] bg-white"
                       }`}
                     >
-                      {/* current step pulse ring: screen එකේ ඉන්නකොට විතරක් loop වෙනවා */}
+                      {/* current step pulse ring:  */}
                       {isCurrent && !done && (
                         <Loop
                           className="absolute inset-0 rounded-full border border-accent"
@@ -356,7 +352,6 @@ export default function HowSection() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -16, scale: 0.98 }}
                 transition={{ duration: 0.45, ease }}
-                // backdrop-blur-xl අයින් කළා, bg-white/60 → bg-white/85 (පෙනුම සමානයි)
                 className="rounded-3xl border border-white/70 bg-white/85 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.08)] md:p-8"
               >
                 <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-accent">

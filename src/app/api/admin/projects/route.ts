@@ -12,8 +12,12 @@ export async function POST(req: NextRequest) {
 
   const { clientId, name, description, totalValue, expectedLaunch } = await req.json();
 
-  if (!clientId || !name || !totalValue) {
+  if (!clientId || typeof name !== "string" || !name.trim() || !totalValue) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
+  const value = Number(totalValue);
+  if (name.length > 200 || !Number.isFinite(value) || value <= 0 || value > 10_000_000) {
+    return NextResponse.json({ error: "Invalid name or value" }, { status: 400 });
   }
 
   const project = await prisma.project.create({
@@ -21,7 +25,7 @@ export async function POST(req: NextRequest) {
       clientId,
       name,
       description,
-      totalValue,
+      totalValue: value,
       expectedLaunch: expectedLaunch ? new Date(expectedLaunch) : null,
       milestones: {
         create: DEFAULT_MILESTONES.map((title, i) => ({ title, order: i })),

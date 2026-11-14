@@ -11,9 +11,9 @@ import {
 } from "framer-motion";
 
 type LoopProps = Omit<HTMLMotionProps<"div">, "animate" | "transition"> & {
-  animate: TargetAndTransition; // loop වෙන keyframes
-  rest: TargetAndTransition; // නවත්තද්දී පෙන්නන static state එක
-  transition: Transition; // repeat: Infinity තියෙන එක
+  animate: TargetAndTransition;  
+  rest: TargetAndTransition; 
+  transition: Transition;  
 };
 
 export default function Loop({ animate, rest, transition, ...props }: LoopProps) {
