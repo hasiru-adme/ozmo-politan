@@ -3,11 +3,17 @@
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { createPayPalOrder, capturePayPalOrder, getPayPalOrder } from "@/lib/paypal/orders";
-import { markPaymentCompleted } from "@/lib/payments";
+import { settleCapture } from "@/lib/payments";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function createOrder(installmentId: string): Promise<{ id: string }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
+
+  const rl = await rateLimit("paypal-create", user.id, 20, 10 * 60);
+  if (!rl.ok) throw new Error("Too many requests. Please try again shortly.");
+
+  if (typeof installmentId !== "string" || !installmentId) throw new Error("Installment not found");
 
   const installment = await prisma.paymentInstallment.findUnique({
     where: { id: installmentId },
@@ -35,12 +41,20 @@ export async function createOrder(installmentId: string): Promise<{ id: string }
       return { id: pending.providerOrderId };
     }
 
-    // PayPal already took the money but our DB missed it => record it, do NOT charge again
+    // PayPal already took the money but our DB missed it => settle it (with the amount check), do NOT charge again
     if (st === "COMPLETED") {
       const cap = order?.purchaseUnits?.[0]?.payments?.captures?.[0];
       if (cap?.id) {
-        await markPaymentCompleted(pending.providerOrderId, cap.id);
-        throw new Error("This payment was already received. Please refresh the page.");
+        const r = await settleCapture(pending.providerOrderId, {
+          id: cap.id,
+          amount: cap.amount?.value,
+          currency: cap.amount?.currencyCode,
+        });
+        throw new Error(
+          r === "COMPLETED"
+            ? "This payment was already received. Please refresh the page."
+            : "A payment for this installment is under review. Please contact support."
+        );
       }
     }
 
@@ -70,13 +84,18 @@ export async function createOrder(installmentId: string): Promise<{ id: string }
   return { id: orderId };
 }
 
-export async function captureOrder(orderId: string): Promise<{ ok: boolean }> {
+export async function captureOrder(
+  orderId: string
+): Promise<{ ok: boolean; pending?: boolean; review?: boolean }> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
 
-  const payment = await prisma.payment.findUnique({
-    where: { providerOrderId: orderId },
-  });
+  const rl = await rateLimit("paypal-capture", user.id, 20, 10 * 60);
+  if (!rl.ok) throw new Error("Too many requests. Please try again shortly.");
+
+  if (typeof orderId !== "string" || !orderId) throw new Error("Not found");
+
+  const payment = await prisma.payment.findUnique({ where: { providerOrderId: orderId } });
   if (!payment || payment.clientId !== user.id) throw new Error("Not found");
   if (payment.status === "COMPLETED") return { ok: true };
 
@@ -86,27 +105,42 @@ export async function captureOrder(orderId: string): Promise<{ ok: boolean }> {
     if (inst?.status === "PAID") throw new Error("Already paid");
   }
 
-  const capture = await capturePayPalOrder(orderId);
+  let capture;
+  try {
+    capture = await capturePayPalOrder(orderId);
+  } catch (err) {
+    // Declined card, network drop, double click... Check what PayPal really has before deciding.
+    console.error("PayPal capture error", { orderId, err });
+    const order = await getPayPalOrder(orderId);
+    if (order?.status === "COMPLETED") {
+      capture = order; // it was captured after all: continue and settle it below
+    } else {
+      return { ok: false }; // payer can retry on the same order; row stays PENDING
+    }
+  }
+
   const cap = capture.purchaseUnits?.[0]?.payments?.captures?.[0];
 
+  // Money is on its way but not final yet (e.g. under PayPal review): the webhook will finish it.
+  if (cap?.id && String(cap.status) === "PENDING") {
+    return { ok: false, pending: true };
+  }
+
   if (capture.status !== "COMPLETED" || !cap?.id) {
-    await prisma.payment.update({
-      where: { id: payment.id },
+    await prisma.payment.updateMany({
+      where: { id: payment.id, status: { not: "COMPLETED" } },
       data: { status: "FAILED" },
     });
     return { ok: false };
   }
 
-  // Verify what PayPal actually captured matches what we billed
-  if (
-    cap.amount?.value !== payment.amount.toFixed(2) ||
-    cap.amount?.currencyCode !== payment.currency
-  ) {
-    console.error("Capture amount mismatch", { orderId, got: cap.amount });
-    await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
-    return { ok: false };
-  }
+  // Amount/currency check lives in settleCapture (shared with the webhook).
+  const result = await settleCapture(orderId, {
+    id: cap.id,
+    amount: cap.amount?.value,
+    currency: cap.amount?.currencyCode,
+  });
 
-  await markPaymentCompleted(orderId, cap.id);
-  return { ok: true };
+  if (result === "COMPLETED") return { ok: true };
+  return { ok: false, review: true };
 }

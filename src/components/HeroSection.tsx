@@ -7,9 +7,9 @@ import {
   Calendar,
   Menu,
   X,
-  CheckCircle2,
 } from "lucide-react";
 import { useState } from "react";
+import AnimatedLogo from "./AnimatedLogo";
 import HeroForm from "./HeroForm";
 import Loop from "./Loop";
 
@@ -22,12 +22,6 @@ const navLinks = [
   { label: "FAQs", href: "#faq" },
 ];
 
-const outcomes = [
-  "Capture customer enquiries",
-  "Manage quotes and bookings",
-  "Automate reminders and follow-ups",
-];
-
 export default function HeroSection() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -36,12 +30,11 @@ export default function HeroSection() {
       <header className="fixed left-0 right-0 top-0 z-50 flex h-[78px] items-center justify-between border-b border-black/5 bg-bg/95 px-[6vw]">
         <a
           href="#top"
-          className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink"
+          className="flex items-center"
           onClick={() => setMobileOpen(false)}
-          aria-label="OZMO home"
+          aria-label="OZMOpolitan home"
         >
-          <span className="block h-3 w-3 rounded-full bg-accent shadow-[0_0_0_5px_rgba(243,181,27,0.2)]" />
-          OZMO
+          <AnimatedLogo className="h-[50px] w-auto" />
         </a>
 
         <nav
@@ -63,7 +56,6 @@ export default function HeroSection() {
             </a>
           ))}
 
-          {/* Mobile / tablet menu eka athule witharak penna */}
           <a
             href="#start"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-bold text-white lg:hidden"
@@ -124,21 +116,6 @@ export default function HeroSection() {
             Australian small businesses connect their websites, bookings and
             everyday workflows — so less work gets stuck in manual admin.
           </p>
-
-          {/* <div className="mb-7 grid max-w-[500px] gap-3">
-            {outcomes.map((outcome) => (
-              <div
-                key={outcome}
-                className="flex items-center gap-2.5 text-sm font-medium text-ink md:text-base"
-              >
-                <CheckCircle2
-                  size={18}
-                  className="shrink-0 text-accent-deep"
-                />
-                <span>{outcome}</span>
-              </div>
-            ))}
-          </div> */}
 
           <div className="flex flex-wrap items-center gap-3">
             <a

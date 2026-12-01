@@ -1,49 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { rateLimit, getClientIp, tooMany } from "@/lib/rate-limit";
 
-// Simple in-memory rate limiter — resets on server restart, fine for a contact form.
-// For production/multi-instance, swap this for Redis or Upstash.
-const submissions = new Map<string, number[]>();
-const WINDOW_MS = 60 * 60 * 1000; // 1 hour
-const MAX_PER_WINDOW = 3;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (submissions.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  if (timestamps.length >= MAX_PER_WINDOW) return true;
-  timestamps.push(now);
-  submissions.set(ip, timestamps);
-  return false;
-}
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = getClientIp(req);
 
-  if (isRateLimited(ip)) {
-    return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
-  }
+  const rl = await rateLimit("contact", ip, 3, 60 * 60); // 3 / hour / IP
+  if (!rl.ok) return tooMany(rl.retryAfter, "Too many submissions. Please try again later.");
 
   const body = await req.json().catch(() => null);
-  if (!body) {
+  if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { name, email, phone, message, hpField } = body; // "hpField" = honeypot field
+  // Honeypot: real users never fill this hidden field.
+  if (body.hpField) return NextResponse.json({ success: true });
 
-  // Honeypot: real users never fill this hidden field. Bots often do.
-  if (hpField) {
-    return NextResponse.json({ success: true }); // silently pretend success, don't tip off the bot
-  }
+  // All fields are type-checked: non-strings become "" instead of throwing.
+  const name = str(body.name);
+  const email = str(body.email).toLowerCase();
+  const phone = str(body.phone);
+  const message = str(body.message);
 
-  // Server-side validation — never trust client-side checks alone
-  if (!name?.trim() || !email?.trim() || !message?.trim()) {
+  if (!name || !email || !message) {
     return NextResponse.json({ error: "Name, email and message are required" }, { status: 400 });
   }
-  if (name.length > 100 || email.length > 150 || message.length > 2000) {
+  if (name.length > 100 || email.length > 150 || phone.length > 30 || message.length > 2000) {
     return NextResponse.json({ error: "Input too long" }, { status: 400 });
   }
   if (!isValidEmail(email)) {
@@ -52,12 +37,12 @@ export async function POST(req: NextRequest) {
 
   const submission = await prisma.contactSubmission.create({
     data: {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone?.trim() || null,
-      message: message.trim(),
+      name,
+      email,
+      phone: phone || null,
+      message,
       ipAddress: ip,
-      userAgent: req.headers.get("user-agent") || null,
+      userAgent: req.headers.get("user-agent")?.slice(0, 300) || null,
     },
   });
 

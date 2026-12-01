@@ -501,7 +501,7 @@ function FrameStage() {
           </motion.a>
 
           {/* PROGRESS DOTS */}
-          <div className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-3 md:right-[2.5vw]">
+          {/* <div className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-3 md:right-[2.5vw]">
             {journey.map((j, i) => (
               <div key={j.n} className="flex items-center justify-end gap-2">
                 <span
@@ -521,7 +521,7 @@ function FrameStage() {
                 />
               </div>
             ))}
-          </div>
+          </div> */}
 
           {/* PROGRESS BAR (bottom) */}
           <motion.div

@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/prisma";
+import { rateLimit, getClientIp, tooMany } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  // 10 signups / hour / IP
+  const rl = await rateLimit("signup", getClientIp(req), 10, 60 * 60);
+  if (!rl.ok) return tooMany(rl.retryAfter);
+
   const body = await req.json().catch(() => null);
   const idToken = typeof body?.idToken === "string" ? body.idToken : null;
   const rawName = typeof body?.name === "string" ? body.name.trim().slice(0, 100) : "";
@@ -30,15 +35,9 @@ export async function POST(req: NextRequest) {
     await adminAuth.setCustomUserClaims(uid, { role: "CLIENT" });
 
     const user = await prisma.user.create({
-      data: {
-        firebaseUid: uid,
-        email: email.toLowerCase(),
-        name: rawName || null,
-        role: "CLIENT",
-      },
+      data: { firebaseUid: uid, email: email.toLowerCase(), name: rawName || null, role: "CLIENT" },
     });
 
-    // Don't echo the whole DB row back
     return NextResponse.json({ user: { id: user.id, email: user.email } });
   } catch (err) {
     console.error("Signup error:", err);

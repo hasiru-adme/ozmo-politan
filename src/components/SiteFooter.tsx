@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { ArrowRight, MapPin, Phone, Mail } from "lucide-react";
 
-const ABN = ""; 
+const ABN = "";
 const contact = [
   {
     Icon: MapPin,
@@ -34,11 +35,17 @@ export default function SiteFooter() {
         <div className="grid grid-cols-1 gap-12 border-b border-white/10 pb-12 md:grid-cols-[1.1fr_0.9fr] md:gap-[8vw] md:pb-16">
           <div>
             <a
-              href="#top"
-              className="mb-6 inline-flex items-center gap-2.5 text-white"
+              href="/#top"
+              className="mb-6 inline-flex items-center"
+              aria-label="OZMOpolitan home"
             >
-              <span className="block h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_5px_rgba(243,181,27,0.14)]" />
-              <b className="text-base tracking-[0.02em]">OZMO</b>
+              <Image
+  src="/ozmopolitan-logo-white.png"
+  alt="OZMOpolitan"
+  width={845}
+  height={384}
+  style={{ height: "56px", width: "auto" }}
+/>
             </a>
 
             <h3 className="max-w-[440px] text-[clamp(28px,3.2vw,44px)] font-normal leading-[1.08] tracking-[-0.03em] text-white">
@@ -46,7 +53,7 @@ export default function SiteFooter() {
             </h3>
 
             <a
-              href="#start"
+              href="/#start"
               className="mt-8 inline-flex items-center gap-2.5 rounded-full bg-accent px-6 py-4 text-sm font-bold text-ink shadow-[0_10px_25px_rgba(243,181,27,0.18)] transition hover:-translate-y-0.5 hover:brightness-95"
             >
               Book a Free Call <ArrowRight size={17} />

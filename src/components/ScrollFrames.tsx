@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll } from "framer-motion";
 
 type Props = {
   frameCount: number;
   src?: (index: number) => string;
+  mobileSrc?: (index: number) => string;
   overlayClassName?: string;
   // 0.05 = very smooth / laggy, 0.2 = snappy
   smoothness?: number;
@@ -16,7 +17,7 @@ type Props = {
   contentClassName?: string;
   // scroll patan gannakota content eka fade out wenna one nam
   fadeOutOnScroll?: boolean;
-  // fade out iwara wenna scroll progress eka (0.08 = pinned scroll eke 8%)
+  // fade out iwara wenna scroll progress eka
   fadeOutEnd?: number;
 };
 
@@ -26,6 +27,7 @@ const defaultSrc = (i: number) =>
 export default function ScrollFrames({
   frameCount,
   src = defaultSrc,
+  mobileSrc,
   overlayClassName = "bg-black/40",
   smoothness = 0.08,
   scrollLength = 250,
@@ -43,15 +45,14 @@ export default function ScrollFrames({
   const rafRef = useRef<number | null>(null);
   const lastIndexRef = useRef(-1);
   const [ready, setReady] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean | null>(null);
+  const [hideContent, setHideContent] = useState(false);
 
   // progress 0 -> 1 only while the section is pinned
   const { scrollYProgress } = useScroll({
     target: wrapRef,
     offset: ["start start", "end end"],
   });
-
-  // content fade out when frames start moving
-const [hideContent, setHideContent] = useState(false);
 
   const drawImage = (img: HTMLImageElement | undefined) => {
     const canvas = canvasRef.current;
@@ -111,18 +112,33 @@ const [hideContent, setHideContent] = useState(false);
     if (rafRef.current === null) rafRef.current = requestAnimationFrame(tick);
   };
 
-  // preload frames
   useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    setIsMobile(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile === null) return; 
+
+    const getSrc = isMobile && mobileSrc ? mobileSrc : src;
+    let cancelled = false;
     let loaded = 0;
     const imgs: HTMLImageElement[] = [];
+
+    setReady(false);
+    lastIndexRef.current = -1;
 
     for (let i = 1; i <= frameCount; i++) {
       const img = new Image();
       img.decoding = "async";
-      img.src = src(i);
+      img.src = getSrc(i);
       img.onload = () => {
+        if (cancelled) return;
         loaded++;
-        if (i === 1 || loaded === 1) render(currentRef.current);
+        if (loaded === 1) render(currentRef.current);
         if (loaded === frameCount) setReady(true);
       };
       imgs.push(img);
@@ -130,10 +146,12 @@ const [hideContent, setHideContent] = useState(false);
     imagesRef.current = imgs;
 
     return () => {
+      cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameCount]);
+  }, [frameCount, isMobile]);
 
   // canvas size = pinned box size
   useEffect(() => {
@@ -158,23 +176,21 @@ const [hideContent, setHideContent] = useState(false);
   }, []);
 
   // scroll updates the target, the loop eases toward it
-useEffect(() => {
-  targetRef.current = scrollYProgress.get();
-  currentRef.current = targetRef.current;
+  useEffect(() => {
+    targetRef.current = scrollYProgress.get();
+    currentRef.current = targetRef.current;
 
-  // page eka refresh karapu scroll position ekath check karanawa
-  setHideContent(scrollYProgress.get() > 0.003);
+    setHideContent(scrollYProgress.get() > 0.003);
 
-  const unsub = scrollYProgress.on("change", (p) => {
-    targetRef.current = p;
-    start();
+    const unsub = scrollYProgress.on("change", (p) => {
+      targetRef.current = p;
+      start();
 
-    // scroll patan gaththama hide, top ekata aawama (p = 0) aye penawa
-    setHideContent(p > 0.003);
-  });
-  return unsub;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [scrollYProgress]);
+      setHideContent(p > 0.003);
+    });
+    return unsub;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrollYProgress]);
 
   return (
     // tall wrapper = the scroll distance while pinned
@@ -197,17 +213,17 @@ useEffect(() => {
         />
         <div className={`absolute inset-0 ${overlayClassName}`} />
 
-<motion.div
-  initial={false}
-  animate={{
-    opacity: fadeOutOnScroll && hideContent ? 0 : 1,
-    y: fadeOutOnScroll && hideContent ? -20 : 0,
-  }}
-  transition={{ duration: 0.25, ease: "easeOut" }}
-  className={`relative z-10 pointer-events-none flex h-full flex-col items-center justify-start text-center ${contentClassName}`}
->
-  {children}
-</motion.div>
+        <motion.div
+          initial={false}
+          animate={{
+            opacity: fadeOutOnScroll && hideContent ? 0 : 1,
+            y: fadeOutOnScroll && hideContent ? -20 : 0,
+          }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+          className={`relative z-10 pointer-events-none flex h-full flex-col items-center justify-start text-center ${contentClassName}`}
+        >
+          {children}
+        </motion.div>
       </div>
     </div>
   );

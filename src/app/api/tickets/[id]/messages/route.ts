@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { rateLimit, tooMany } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // 20 messages / 10 min / user
+  const rl = await rateLimit("ticket-message", user.id, 20, 10 * 60);
+  if (!rl.ok) return tooMany(rl.retryAfter);
+
   const { id } = await params;
-  const { body } = await req.json();
-  if (typeof body !== "string" || !body.trim()) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
+  const json = await req.json().catch(() => null);
+  const body = typeof json?.body === "string" ? json.body : "";
+  if (!body.trim()) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
   if (body.length > 5000) return NextResponse.json({ error: "Message too long" }, { status: 400 });
 
   const ticket = await prisma.supportTicket.findUnique({ where: { id } });
@@ -29,7 +35,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   // Notify the other party
-  const notifyUserId = user.role === "ADMIN" ? ticket.clientId : null; // client always gets notified on admin reply
   if (user.role === "ADMIN") {
     await prisma.notification.create({
       data: {

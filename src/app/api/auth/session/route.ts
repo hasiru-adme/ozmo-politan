@@ -1,20 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
+import { rateLimit, getClientIp, tooMany } from "@/lib/rate-limit";
 
 const SESSION_EXPIRES_IN = 60 * 60 * 24 * 5 * 1000; // 5 days, in ms
 
 export async function POST(req: NextRequest) {
-  const { idToken } = await req.json();
+  // 10 login attempts / 10 min / IP
+  const rl = await rateLimit("session", getClientIp(req), 10, 10 * 60);
+  if (!rl.ok) return tooMany(rl.retryAfter);
+
+  const body = await req.json().catch(() => null);
+  const idToken = typeof body?.idToken === "string" ? body.idToken : null;
 
   if (!idToken) {
     return NextResponse.json({ error: "Missing token" }, { status: 400 });
   }
 
   try {
-    // Verify the token is fresh (issued in the last 5 minutes) before creating a long-lived cookie
+    // createSessionCookie only accepts an ID token from a recent sign-in (~5 min),
+    // so a long-lived cookie can't be minted from an old stolen token.
     const decoded = await adminAuth.verifyIdToken(idToken);
 
-    // Email verify nathnam session hadanna epa
+    // Don't create a session until the email is verified
     if (!decoded.email_verified) {
       return NextResponse.json({ error: "Email not verified" }, { status: 403 });
     }

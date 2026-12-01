@@ -63,7 +63,7 @@ export default function ProblemSection() {
 
   const frameSrc = (i: number) =>
     isMobile
-      ? `/frames-problem/mobile/frame_${String(i).padStart(3, "0")}.webp`
+      ? `/frames-problem/mobile/frame_${String(i).padStart(4, "0")}.webp`
       : `/frames-problem/frame_${String(i).padStart(4, "0")}.webp`;
 
   return (

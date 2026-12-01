@@ -91,13 +91,24 @@ body {
   box-sizing: border-box;
 }
 
-img,
+/* img,
 video {
   max-width: 100%;
 }
 
 img {
   height: auto;
+} */
+
+@layer base {
+  img,
+  video {
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
+  }
 }
 
 ::selection {

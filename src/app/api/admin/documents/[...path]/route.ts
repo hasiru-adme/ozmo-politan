@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { readFile } from "fs/promises";
-import path from "path";
-
-const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+import { getObject } from "@/lib/storage";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const user = await getCurrentUser();
@@ -15,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ pat
 
   const doc = await prisma.document.findFirst({
     where: { storagePath },
-    include: { project: true },
+    include: { project: { select: { clientId: true } } },
   });
   if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -24,18 +21,15 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ pat
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Defence in depth: resolved path must stay inside the uploads dir
-  const filePath = path.resolve(UPLOAD_DIR, storagePath);
-  if (!filePath.startsWith(UPLOAD_DIR + path.sep)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  let buffer: Buffer;
+  // storagePath comes from the DB row; storage.ts also validates its format.
+  let buffer: Buffer | null;
   try {
-    buffer = await readFile(filePath);
-  } catch {
-    return NextResponse.json({ error: "File missing" }, { status: 404 });
+    buffer = await getObject(doc.storagePath);
+  } catch (err) {
+    console.error("Storage read failed", err);
+    return NextResponse.json({ error: "Could not read file" }, { status: 502 });
   }
+  if (!buffer) return NextResponse.json({ error: "File missing" }, { status: 404 });
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
