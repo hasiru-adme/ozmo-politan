@@ -20,23 +20,45 @@ export async function POST(req: NextRequest) {
     // uid & email come from the VERIFIED token, never from the request body.
     const decoded = await adminAuth.verifyIdToken(idToken);
     const uid = decoded.uid;
-    const email = decoded.email;
+    const email = decoded.email?.toLowerCase();
     if (!email) {
       return NextResponse.json({ error: "Email missing on account" }, { status: 400 });
     }
 
-    // Idempotent: if the row already exists, don't touch it or its claims.
-    const existing = await prisma.user.findUnique({ where: { firebaseUid: uid } });
-    if (existing) {
-      return NextResponse.json({ user: { id: existing.id, email: existing.email } });
+    // 1) Same Firebase account again => idempotent, don't touch the row or its claims.
+    const byUid = await prisma.user.findUnique({ where: { firebaseUid: uid } });
+    if (byUid) {
+      return NextResponse.json({ user: { id: byUid.id, email: byUid.email } });
+    }
+
+    // 2) Same EMAIL but a different Firebase account (e.g. Google + email/password).
+    //    NEVER auto-link: if the other sign-in method hadn't verified the email, that would let
+    //    someone take over an existing client's projects and payments.
+    const byEmail = await prisma.user.findUnique({ where: { email } });
+    if (byEmail) {
+      return NextResponse.json(
+        { error: "An account with this email already exists. Please sign in with your original method." },
+        { status: 409 }
+      );
     }
 
     // Every public signup is a CLIENT. Admins are created only via the create-admin script.
-    await adminAuth.setCustomUserClaims(uid, { role: "CLIENT" });
+    let user;
+    try {
+      user = await prisma.user.create({
+        data: { firebaseUid: uid, email, name: rawName || null, role: "CLIENT" },
+      });
+    } catch (err) {
+      // Two requests at once (double click / retry): the unique constraint caught the second one
+      if ((err as { code?: string }).code === "P2002") {
+        const again = await prisma.user.findUnique({ where: { firebaseUid: uid } });
+        if (again) return NextResponse.json({ user: { id: again.id, email: again.email } });
+        return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+      }
+      throw err;
+    }
 
-    const user = await prisma.user.create({
-      data: { firebaseUid: uid, email: email.toLowerCase(), name: rawName || null, role: "CLIENT" },
-    });
+    await adminAuth.setCustomUserClaims(uid, { role: "CLIENT" });
 
     return NextResponse.json({ user: { id: user.id, email: user.email } });
   } catch (err) {

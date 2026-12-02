@@ -23,21 +23,29 @@ export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { id, markAll } = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
 
-  if (markAll) {
+  if (body.markAll === true) {
     await prisma.notification.updateMany({
       where: { userId: user.id, read: false },
       data: { read: true },
     });
-  } else if (id) {
-    // Make sure the notification belongs to this user
-    const notif = await prisma.notification.findUnique({ where: { id } });
-    if (!notif || notif.userId !== user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    await prisma.notification.update({ where: { id }, data: { read: true } });
+    return NextResponse.json({ success: true });
   }
 
-  return NextResponse.json({ success: true });
+  if (typeof body.id === "string" && body.id) {
+    // userId in the WHERE => a user can only ever touch their own notification,
+    // and "not yours" looks the same as "doesn't exist" (no id probing).
+    const result = await prisma.notification.updateMany({
+      where: { id: body.id, userId: user.id },
+      data: { read: true },
+    });
+    if (result.count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ success: true });
+  }
+
+  return NextResponse.json({ error: "Provide id or markAll" }, { status: 400 });
 }

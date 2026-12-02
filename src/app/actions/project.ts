@@ -3,6 +3,7 @@
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { categories } from "@/lib/packagesData";
+import { rateLimit } from "@/lib/rate-limit";
 
 const GST_RATE = 0.1; // GST charge nokaranawanam 0 karanna
 
@@ -17,6 +18,10 @@ export async function createProjectAndPlan(info: {
 }) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
+
+  const rl = await rateLimit("project-create", user.id, 10, 60 * 60); // 10 / hour / user
+  if (!rl.ok) throw new Error("Too many requests. Please try again later.");
+  if (!info || typeof info !== "object") throw new Error("Invalid request");
 
   const cat = categories.find((c) => c.id === info.category);
   const pkg = cat?.packages.find((p) => p.id === info.package);
@@ -88,6 +93,12 @@ export async function createCustomProject(input: {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
 
+  const rl = await rateLimit("project-custom", user.id, 5, 60 * 60); // 5 / hour / user
+  if (!rl.ok) throw new Error("Too many requests. Please try again later.");
+  if (!input || typeof input.name !== "string" || typeof input.description !== "string") {
+    throw new Error("Invalid request");
+  }
+
   const name = input.name.trim();
   const description = input.description.trim();
   if (name.length < 3) throw new Error("Project name is too short");
@@ -107,7 +118,7 @@ export async function createCustomProject(input: {
       description: `${description}\n\nPreferred payment: ${planLabel}`,
       status: "DISCOVERY",
       totalValue:
-        Number.isFinite(input.budget) && input.budget! > 0 && input.budget! <= 10_000_000
+        typeof input.budget === "number" && Number.isFinite(input.budget) && input.budget! > 0 && input.budget! <= 10_000_000
           ? input.budget!
           : 0,
     },
@@ -134,6 +145,17 @@ export async function createCustomPayment(input: {
 }) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
+
+  const rl = await rateLimit("custom-payment", user.id, 10, 60 * 60); // 10 / hour / user
+  if (!rl.ok) throw new Error("Too many requests. Please try again later.");
+  if (
+    !input ||
+    typeof input.reason !== "string" ||
+    typeof input.amount !== "number" ||
+    typeof input.projectId !== "string"
+  ) {
+    throw new Error("Invalid request");
+  }
 
   const reason = input.reason.trim();
   if (reason.length < 5) throw new Error("Please add a reason for this payment");
@@ -169,6 +191,21 @@ export async function createCustomPayment(input: {
     }
 
     const count = await tx.paymentInstallment.count({ where: { planId } });
+    if (count >= 100) throw new Error("This project has too many payments. Please contact support.");
+
+    // Max 5 custom payments waiting to be paid at the same time (they are marked by the audit log)
+    const unpaid = await tx.paymentInstallment.findMany({
+      where: { planId, status: { not: "PAID" } },
+      select: { id: true },
+    });
+    if (unpaid.length > 0) {
+      const unpaidCustom = await tx.auditLog.count({
+        where: { action: "CUSTOM_PAYMENT_CREATED", targetId: { in: unpaid.map((i) => i.id) } },
+      });
+      if (unpaidCustom >= 5) {
+        throw new Error("You already have several custom payments waiting. Please pay or wait for them first.");
+      }
+    }
 
     const inst = await tx.paymentInstallment.create({
       data: {

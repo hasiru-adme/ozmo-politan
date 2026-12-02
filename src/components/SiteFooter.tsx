@@ -15,11 +15,12 @@ const contact = [
 ];
 
 const links = [
-  { label: "Our Solutions", href: "/#solutions" },
-  { label: "How It Works", href: "/#how" },
-  { label: "Who We Help", href: "/#who" },
-  { label: "Why OZMO", href: "/#why" },
-  { label: "FAQs", href: "/#faq" },
+  { label: "Services", href: "/services" },
+  { label: "How It Works", href: "/how-it-works" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "About", href: "/about" },
+  { label: "FAQs", href: "/faq" },
+  { label: "Contact", href: "/contact" },
   { label: "IoT & Electronics", href: "/iot" },
 ];
 

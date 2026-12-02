@@ -15,6 +15,7 @@ type Submission = {
   phone: string | null;
   message: string;
   status: Status;
+  marketingConsent: boolean;
   createdAt: string;
 };
 
@@ -78,6 +79,9 @@ export default function ContactList({ submissions }: { submissions: Submission[]
                   <div className="flex items-center gap-2">
                     <p className="font-medium">{s.name}</p>
                     <StatusBadge status={s.status} />
+                    {s.marketingConsent && (
+                      <span className="rounded-full bg-green px-2 py-0.5 text-[10px] font-semibold text-green-ink">Marketing OK</span>
+                    )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                     <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">

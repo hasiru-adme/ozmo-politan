@@ -14,12 +14,12 @@ import HeroForm from "./HeroForm";
 import Loop from "./Loop";
 
 const navLinks = [
-  { label: "Our Solutions", href: "#solutions" },
-  { label: "See It in Action", href: "#action" },
-  { label: "How It Works", href: "#how" },
-  { label: "Who We Help", href: "#who" },
-  { label: "Why OZMO", href: "#why" },
-  { label: "FAQs", href: "#faq" },
+  { label: "Services", href: "/services" },
+  { label: "How It Works", href: "/how-it-works" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "About", href: "/about" },
+  { label: "FAQs", href: "/faq" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function HeroSection() {

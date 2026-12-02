@@ -66,6 +66,7 @@ model Project {
   milestones    ProjectMilestone[]
   documents     Document[]
   tickets       SupportTicket[]
+  payments      Payment[]
   @@index([clientId])
 }
 
@@ -119,7 +120,7 @@ enum PaymentStatus {
 model PaymentPlan {
   id            String            @id @default(cuid())
   projectId     String            @unique
-  project       Project           @relation(fields: [projectId], references: [id])
+  project       Project           @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   type          PaymentPlanType
   totalAmount   Decimal           @db.Decimal(10, 2)
@@ -161,6 +162,7 @@ model Payment {
   client             User          @relation(fields: [clientId], references: [id])
 
   projectId          String
+  project            Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
   amount             Decimal       @db.Decimal(10, 2)
   currency           String        @default("AUD")
 
@@ -299,6 +301,10 @@ model ContactSubmission {
   phone     String?
   message   String
   status    ContactStatus @default(NEW)
+
+  // Spam Act: express opt-in to marketing messages (never pre-ticked)
+  marketingConsent   Boolean   @default(false)
+  marketingConsentAt DateTime?
 
   ipAddress String?
   userAgent String?

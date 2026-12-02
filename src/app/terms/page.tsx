@@ -36,9 +36,9 @@ const sections: LegalSection[] = [
       {
         type: "ul",
         items: [
-          "All prices are in Australian dollars (AUD). [Prices include / exclude GST.]",
+          "All prices are in Australian dollars (AUD) and exclude GST unless we say otherwise. GST is added to your quote and invoices where it applies.",
           'Prices shown on our website as "from" are starting prices. The final price depends on scope and is confirmed in your written quote.',
-          "Quotes are valid for [30] days unless stated otherwise.",
+          "Quotes are valid for 30 days unless stated otherwise.",
           "Work outside the agreed scope is quoted separately and only done with your approval.",
         ],
       },
@@ -50,9 +50,9 @@ const sections: LegalSection[] = [
       {
         type: "ul",
         items: [
-          "[Describe payment terms, e.g. deposit of X% before work starts, balance on delivery, invoices payable within 14 days.]",
-          "[If you offer instalment plans: describe how they work, whether any fees or interest apply, and what happens if a payment is missed.]",
-          "[State your late payment position, e.g. we may pause work or managed services while an invoice is overdue.]",
+          "Payment terms (any deposit, the stages of payment and when each invoice is due) are set out in your written quote. Work starts once the first payment in your quote is received.",
+          "If you choose an instalment plan (6, 12 or 24 monthly payments), the instalments add up to the project price. We charge no interest and no extra fees for the plan, and we do not add a surcharge for paying by card. If a payment is missed we will contact you, and if it remains unpaid we may pause work or managed services until your account is up to date.",
+          "Final delivery, handover of the custom work and transfer of ownership depend on all amounts due at that point being paid.",
         ],
       },
     ],
@@ -85,11 +85,11 @@ const sections: LegalSection[] = [
     blocks: [
       {
         type: "p",
-        text: "[State clearly, e.g. On full payment, you own the custom content and deliverables created specifically for you, and you keep ownership of your domain, accounts and data.]",
+        text: "You own your content, your domain, your accounts and your data from day one. Once your final invoice is paid, you also own the custom deliverables we create specifically for you.",
       },
       {
         type: "p",
-        text: "We keep ownership of our pre-existing tools, code libraries, templates and know-how, and grant you a [non-exclusive, perpetual] licence to use them as part of your deliverables. We may show completed work in our portfolio [unless you ask us not to].",
+        text: "We keep ownership of our pre-existing tools, code libraries, templates and know-how, and grant you a non-exclusive, perpetual licence to use them as part of your deliverables. We may show completed work in our portfolio unless you ask us not to.",
       },
     ],
   },
@@ -98,11 +98,11 @@ const sections: LegalSection[] = [
     blocks: [
       {
         type: "p",
-        text: "[Describe your support offer, e.g. Projects include 3 months of support after launch, covering bug fixes and technical help for what we built. This does not include new features.]",
+        text: "Projects include 3 months of support after launch, covering bug fixes and small adjustments to what we built. This does not include new features or work outside the agreed scope, which we quote separately.",
       },
       {
         type: "p",
-        text: "[Describe monthly managed services: what is covered (hosting, maintenance, security, backups, support), the monthly fee, how to cancel and the notice period.]",
+        text: "After the included support period you can choose an optional monthly managed service covering hosting, maintenance, security, backups and technical support. The monthly fee is shown in your quote. It runs month to month and either party can end it with 30 days' written notice.",
       },
     ],
   },
@@ -112,9 +112,9 @@ const sections: LegalSection[] = [
       {
         type: "ul",
         items: [
-          "[Describe how either party can cancel a project and how work already done is charged.]",
-          "[Describe your refund position. Note: this does not limit rights you have under the Australian Consumer Law.]",
-          "Either party may end a managed service by giving [30 days'] written notice.",
+          "Either party may cancel a project by written notice. You pay for work completed up to the date of cancellation and for third-party costs we have already incurred on your behalf.",
+          "If you have paid more than the value of the work completed and costs incurred, we refund the difference. This does not limit any rights you have under the Australian Consumer Law.",
+          "Either party may end a managed service by giving 30 days' written notice.",
         ],
       },
     ],
@@ -133,7 +133,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         type: "p",
-        text: "To the extent permitted by law, we are not liable for indirect or consequential loss, including loss of profit, revenue, data or business opportunity. Our total liability in connection with a project is limited to [the fees you paid us for that project in the preceding 12 months]. We do not guarantee that a website or system will be uninterrupted or error-free, or that it will produce a particular business result.",
+        text: "To the extent permitted by law, we are not liable for indirect or consequential loss, including loss of profit, revenue, data or business opportunity. Our total liability in connection with a project is limited to the fees you paid us for that project in the preceding 12 months. We do not guarantee that a website or system will be uninterrupted or error-free, or that it will produce a particular business result.",
       },
     ],
   },

@@ -60,7 +60,6 @@ const sections: LegalSection[] = [
           "To deliver, support and improve our services.",
           "To manage billing, payment plans and our business records.",
           "To keep our website secure and prevent spam or misuse.",
-          "To understand how our website is used so we can improve it.",
           "To send you information about our services, only where you have consented or the law otherwise allows (see section 5).",
           "To meet our legal obligations.",
         ],
@@ -86,11 +85,10 @@ const sections: LegalSection[] = [
       {
         type: "ul",
         items: [
-          "[Website hosting and infrastructure provider, e.g. Vercel]",
-          "[Email delivery provider, e.g. Resend / Google Workspace]",
-          "[CRM or project tools, e.g. HubSpot / Notion]",
-          "[Analytics provider, e.g. Google Analytics]",
-          "[Payment or invoicing provider, e.g. Stripe / Xero]",
+          "Website hosting and database providers.",
+          "Google Firebase, which handles client account sign-in and stores documents you upload to your client portal.",
+          "PayPal, which processes payments. We do not see or store your full card details.",
+          "Upstash, which we use to limit abuse of our forms (it handles IP addresses temporarily).",
           "Professional advisers (accountants, lawyers) and authorities where required by law.",
         ],
       },
@@ -101,7 +99,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         type: "p",
-        text: "Some of our providers store or process data outside Australia, including in [countries, e.g. the United States]. [If any of our team members or contractors access information from outside Australia, list the country here.] Where we disclose personal information overseas, we take reasonable steps to make sure the recipient handles it in a way consistent with the APPs.",
+        text: "Some of our providers store or process data outside Australia, including in the United States. Where we disclose personal information overseas, we take reasonable steps to make sure the recipient handles it in a way consistent with the APPs.",
       },
     ],
   },
@@ -110,7 +108,7 @@ const sections: LegalSection[] = [
     blocks: [
       {
         type: "p",
-        text: "Our website may use cookies and similar technologies to remember preferences and measure traffic. You can block or delete cookies in your browser settings, but some features may not work as intended. [Describe your analytics setup, e.g. Google Analytics with IP anonymisation, and whether you show a cookie banner.]",
+        text: "Our website uses cookies and similar technologies to remember preferences, keep you signed in and make payments work. At the date of this policy we do not use analytics or advertising cookies. If we add them in future we will ask for your consent where required and update this policy. You can block or delete cookies in your browser settings, but sign-in and checkout may not work as intended.",
       },
     ],
   },
@@ -123,7 +121,7 @@ const sections: LegalSection[] = [
       },
       {
         type: "p",
-        text: "We keep personal information only as long as we need it for the purposes above or as the law requires. When it is no longer needed, we take reasonable steps to delete or de-identify it. [State typical retention, e.g. unsuccessful enquiries deleted after 24 months.]",
+        text: "We keep personal information only as long as we need it for the purposes above or as the law requires. When it is no longer needed, we take reasonable steps to delete or de-identify it. Enquiries that do not lead to a project are deleted after 24 months. Billing records are kept for at least 7 years as the law requires.",
       },
     ],
   },

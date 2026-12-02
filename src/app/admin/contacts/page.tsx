@@ -21,6 +21,7 @@ export default async function ContactsPage() {
           phone: s.phone,
           message: s.message,
           status: s.status,
+          marketingConsent: s.marketingConsent,
           createdAt: s.createdAt.toISOString(),
         }))}
       />

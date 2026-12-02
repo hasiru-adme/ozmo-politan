@@ -116,6 +116,7 @@ export default function ContactModal({
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [hpField, setHpField] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -197,7 +198,7 @@ export default function ContactModal({
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, message, hpField }),
+        body: JSON.stringify({ name, email, phone, message, hpField, marketingConsent }),
       });
 
       const data = await res.json();
@@ -454,6 +455,20 @@ export default function ContactModal({
                         textarea
                         rows={4}
                       />
+
+                      <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-muted">
+                        <input
+                          type="checkbox"
+                          checked={marketingConsent}
+                          onChange={(e) => setMarketingConsent(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#d88900]"
+                        />
+                        <span>
+                          Optional: send me occasional tips and offers by email. You can unsubscribe any time.
+                          We will only use your details to reply to your enquiry unless you tick this. See our{" "}
+                          <a href="/privacy" className="underline">Privacy Policy</a>.
+                        </span>
+                      </label>
 
                       {/* ERROR */}
                       <AnimatePresence>

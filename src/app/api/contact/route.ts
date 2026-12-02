@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
   const email = str(body.email).toLowerCase();
   const phone = str(body.phone);
   const message = str(body.message);
+  const marketingConsent = body.marketingConsent === true; // explicit opt-in only
 
   if (!name || !email || !message) {
     return NextResponse.json({ error: "Name, email and message are required" }, { status: 400 });
@@ -41,6 +42,8 @@ export async function POST(req: NextRequest) {
       email,
       phone: phone || null,
       message,
+      marketingConsent,
+      marketingConsentAt: marketingConsent ? new Date() : null,
       ipAddress: ip,
       userAgent: req.headers.get("user-agent")?.slice(0, 300) || null,
     },
