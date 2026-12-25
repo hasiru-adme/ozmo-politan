@@ -137,7 +137,7 @@ export default function AdmeTechSection() {
             className="text-balance text-4xl font-medium leading-[1.03] tracking-[-0.045em] md:text-6xl lg:text-7xl"
           >
             When the solution needs
-            <span className="block text-[#a57950]">a physical world.</span>
+            <span className="block text-[#d88900]">a physical world.</span>
           </motion.h2>
 
           <motion.p
@@ -401,7 +401,7 @@ export default function AdmeTechSection() {
             href="https://adme.group/teams/adme-tech"
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative flex w-fit items-center gap-3 rounded-full bg-[#fbad1c] px-6 py-3 text-sm font-medium text-black transition-transform duration-300 hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fbad1c]"
+            className="group relative flex w-fit items-center bg-[#fbad1c] text-black transition-transform duration-300 hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fbad1c] min-h-11 rounded-full px-5 gap-2 text-sm font-bold justify-center"
           >
             Explore ADME.Tech
             <ArrowUpRight

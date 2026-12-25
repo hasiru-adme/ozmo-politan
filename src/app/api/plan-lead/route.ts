@@ -1,35 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-const submissions = new Map<string, number[]>();
-const WINDOW_MS = 60 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const stamps = (submissions.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  if (stamps.length >= MAX_PER_WINDOW) return true;
-  stamps.push(now);
-  submissions.set(ip, stamps);
-  return false;
-}
+import { rateLimit, getClientIp, tooMany } from "@/lib/rate-limit";
 
 const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = getClientIp(req);
 
-  if (isRateLimited(ip)) {
-    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
-  }
+  const rl = await rateLimit("plan-lead", ip, 5, 60 * 60); // 5 / hour / IP
+  if (!rl.ok) return tooMany(rl.retryAfter);
 
   const body = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
 
   const { name, email, answers, hpField } = body;
-
-  // honeypot: pretend success for bots
   if (hpField) return NextResponse.json({ success: true });
 
   const cleanName = clean(name, 100);
@@ -43,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
 
   const lines = (Array.isArray(answers) ? answers.slice(0, 6) : []).map(
-    (a: { step?: string; choice?: string }) => `- ${clean(a?.step, 30)}: ${clean(a?.choice, 60)}`
+    (a: { step?: unknown; choice?: unknown }) => `- ${clean(a?.step, 30)}: ${clean(a?.choice, 60)}`
   );
 
   await prisma.contactSubmission.create({
@@ -52,7 +39,7 @@ export async function POST(req: NextRequest) {
       email: cleanEmail,
       message: `[PDF PLAN DOWNLOAD]\n${lines.join("\n")}`,
       ipAddress: ip,
-      userAgent: req.headers.get("user-agent") || null,
+      userAgent: req.headers.get("user-agent")?.slice(0, 300) || null,
     },
   });
 

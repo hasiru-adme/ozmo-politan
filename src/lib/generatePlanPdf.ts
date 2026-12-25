@@ -169,7 +169,7 @@ export async function generatePlanPdf(answers: PlanAnswer[], name: string) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     color(onDark ? WHITE : INK);
-    doc.text("Ozmo", M + 6, 17);
+    doc.text("Ozmopolitan", M + 6, 17);
   };
 
   const footer = (page: number, total: number) => {
@@ -179,7 +179,7 @@ export async function generatePlanPdf(answers: PlanAnswer[], name: string) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     color(GRAY);
-    doc.text("Ozmo  |  Digital solutions built around your business", M, H - 10);
+    doc.text("Ozmopolitan  |  Digital solutions built around your business", M, H - 10);
     doc.text(`${page} / ${total}`, W - M, H - 10, { align: "right" });
   };
 
@@ -643,5 +643,5 @@ export async function generatePlanPdf(answers: PlanAnswer[], name: string) {
 
   footer(3, 3);
 
-  doc.save("Ozmo-growth-plan.pdf");
+  doc.save("Ozmopolitan-growth-plan.pdf");
 }

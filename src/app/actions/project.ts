@@ -1,0 +1,172 @@
+"use server";
+
+import { getCurrentUser } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limit";
+import { adminNotifyEmail, sendEmail } from "@/lib/email";
+import { projectRequestAdminEmail } from "@/lib/emailTemplates";
+
+type PlanId = "full" | "6" | "12" | "24";
+const PLANS: PlanId[] = ["full", "6", "12", "24"];
+
+// ---------- 2. Custom project request (admin quote ona) ----------
+export async function createCustomProject(input: {
+  name: string;
+  description: string;
+  budget?: number;
+  plan: PlanId;
+}) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const rl = await rateLimit("project-custom", user.id, 5, 60 * 60); // 5 / hour / user
+  if (!rl.ok) throw new Error("Too many requests. Please try again later.");
+  if (!input || typeof input.name !== "string" || typeof input.description !== "string") {
+    throw new Error("Invalid request");
+  }
+
+  const name = input.name.trim();
+  const description = input.description.trim();
+  if (name.length < 3) throw new Error("Project name is too short");
+  if (name.length > 150) throw new Error("Project name is too long");
+  if (description.length > 5000) throw new Error("Description is too long");
+  if (description.length < 20)
+    throw new Error("Please describe your project a bit more");
+  if (!PLANS.includes(input.plan)) throw new Error("Invalid plan");
+
+  const planLabel =
+    input.plan === "full" ? "Pay in full" : `${input.plan} monthly instalments`;
+
+  const project = await prisma.project.create({
+    data: {
+      clientId: user.id,
+      name,
+      description: `${description}\n\nPreferred payment: ${planLabel}`,
+      status: "DISCOVERY",
+      totalValue:
+        typeof input.budget === "number" && Number.isFinite(input.budget) && input.budget! > 0 && input.budget! <= 10_000_000
+          ? input.budget!
+          : 0,
+    },
+  });
+
+  await prisma.notification.create({
+    data: {
+      userId: user.id,
+      type: "PROJECT_STATUS_CHANGED",
+      title: "Custom project request received",
+      body: "We'll review your request and send a tailored quote shortly.",
+      link: "/dashboard",
+    },
+  });
+
+  // Best effort: sendEmail never throws, so the request is kept even if this fails.
+  await sendEmail({
+    to: adminNotifyEmail(),
+    replyTo: user.email,
+    ...projectRequestAdminEmail({
+      client: user.name || user.email,
+      email: user.email,
+      project: name,
+      details: project.description ?? description,
+    }),
+  });
+
+  return { id: project.id };
+}
+
+// ---------- 3. Custom amount payment (amount + reason) ----------
+export async function createCustomPayment(input: {
+  projectId: string;
+  amount: number;
+  reason: string;
+}) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const rl = await rateLimit("custom-payment", user.id, 10, 60 * 60); // 10 / hour / user
+  if (!rl.ok) throw new Error("Too many requests. Please try again later.");
+  if (
+    !input ||
+    typeof input.reason !== "string" ||
+    typeof input.amount !== "number" ||
+    typeof input.projectId !== "string"
+  ) {
+    throw new Error("Invalid request");
+  }
+
+  const reason = input.reason.trim();
+  if (reason.length < 5) throw new Error("Please add a reason for this payment");
+  if (reason.length > 300) throw new Error("Reason is too long");
+
+  const cents = Math.round(input.amount * 100);
+  if (!Number.isFinite(cents) || cents < 1000 || cents > 1_000_000) {
+    throw new Error("Amount must be between A$10 and A$10,000");
+  }
+
+  const project = await prisma.project.findUnique({
+    where: { id: input.projectId },
+    include: { paymentPlan: true },
+  });
+  if (!project || project.clientId !== user.id)
+    throw new Error("Project not found");
+
+  const amount = (cents / 100).toFixed(2);
+
+  const installment = await prisma.$transaction(async (tx) => {
+    let planId = project.paymentPlan?.id;
+
+    if (!planId) {
+      const plan = await tx.paymentPlan.create({
+        data: {
+          projectId: project.id,
+          type: "FULL",
+          totalAmount: amount,
+          numberOfMonths: 1,
+        },
+      });
+      planId = plan.id;
+    }
+
+    const count = await tx.paymentInstallment.count({ where: { planId } });
+    if (count >= 100) throw new Error("This project has too many payments. Please contact support.");
+
+    // Max 5 custom payments waiting to be paid at the same time (they are marked by the audit log)
+    const unpaid = await tx.paymentInstallment.findMany({
+      where: { planId, status: { not: "PAID" } },
+      select: { id: true },
+    });
+    if (unpaid.length > 0) {
+      const unpaidCustom = await tx.auditLog.count({
+        where: { action: "CUSTOM_PAYMENT_CREATED", targetId: { in: unpaid.map((i) => i.id) } },
+      });
+      if (unpaidCustom >= 5) {
+        throw new Error("You already have several custom payments waiting. Please pay or wait for them first.");
+      }
+    }
+
+    const inst = await tx.paymentInstallment.create({
+      data: {
+        planId,
+        installmentNumber: count + 1,
+        amount,
+        currency: "AUD",
+        dueDate: new Date(),
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: "CUSTOM_PAYMENT_CREATED",
+        targetType: "PaymentInstallment",
+        targetId: inst.id,
+        metadata: { reason, amount, projectId: project.id },
+      },
+    });
+
+    return inst;
+  });
+
+  return { installmentId: installment.id };
+}

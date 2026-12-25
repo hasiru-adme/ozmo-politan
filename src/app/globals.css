@@ -1,10 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
-
-@import url('https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
 
 @import "tailwindcss";
 
+/* Landscape phones / very short viewports. Use as `short:...` */
+@custom-variant short (@media (max-height: 520px));
+
 @theme {
+  /* Brand surfaces */
+  --color-bg: #f7f7f4;
+  --color-surface: #ffffff;
+  --color-sand: #f0f0eb;
+  --color-soft: #efefeb;
+  --color-line: #e4e4df;
+  --color-charcoal: #161513;
+
+  /* Typography */
+  --color-ink: #1c1b19;
+  --color-muted: #5a5750;
+
+  /* Ozmo accent */
+  --color-accent: #f3b51b;
+  --color-accent-deep: #d88900; /* decorative / fills only: 2.6:1 on bg, fails for text */
+  --color-accent-display: #b06e00; /* amber for LARGE text only (>=24px): 3.6-3.9:1, meets WCAG large-text AA */
+  --color-accent-text: #d88900; /* amber for TEXT & focus rings: 4.9-5.6:1 on bg/sand/white */
+
+  /* Earth tones */
   --color-sage: #c7cab9;
   --color-sage-light: #dde0d4;
   --color-sage-dark: #9a9d8c;
@@ -13,15 +32,7 @@
   --color-gold-light: #ecdbb8;
   --color-gold-dark: #b8985f;
 
-  --color-bg: #f7f7f4;
-  --color-ink: #111111;
-  --color-muted: #70706b;
-  --color-line: #e4e4df;
-
-  --color-accent: #f3b51b;
-  --color-accent-dark: #c88d00;
-  --color-soft: #efefeb;
-
+  /* Category colours */
   --color-blue: #dfeaf5;
   --color-blue-ink: #46627b;
 
@@ -40,24 +51,114 @@
   --color-teal: #dceaea;
   --color-teal-ink: #4f7070;
 
-  --font-sans: 'Figtree', 'Roboto', Arial, Helvetica, sans-serif;
+  /* Typography */
+  --font-sans: var(--font-figtree), Arial, Helvetica, sans-serif;
+
+  /* Type scale: one size, line-height and tracking per role.
+     Use as utilities: text-display, text-page, text-h2, text-h3. */
+  --text-display: clamp(2.375rem, 5vw, 4.75rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.04em;
+
+  --text-page: clamp(2.375rem, 6vw, 5.25rem);
+  --text-page--line-height: 1;
+  --text-page--letter-spacing: -0.045em;
+
+  --text-h2: clamp(2.125rem, 4.5vw, 4rem);
+  --text-h2--line-height: 1.04;
+  --text-h2--letter-spacing: -0.04em;
+
+  --text-h3: clamp(1.5rem, 3vw, 2.125rem);
+  --text-h3--line-height: 1.12;
+  --text-h3--letter-spacing: -0.03em;
+
+  /* Small uppercase labels: one tracking value everywhere */
+  --tracking-eyebrow: 0.14em;
+
+  /* Dark surface for contrast sections */
+  --color-night: #161513;
 }
 
 /* =========================================================
    BASE
    ========================================================= */
 
+:root {
+  color-scheme: light;
+  font-synthesis: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 90px;
+}
+
 html,
 body {
+  min-height: 100%;
   margin: 0;
   padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* img,
+video {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+} */
+
+@layer base {
+  img,
+  video {
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
+  }
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 3px;
+}
+
+a,
+button,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 /* =========================================================
@@ -95,4 +196,30 @@ html.lenis {
 
 canvas {
   display: block;
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  html.lenis {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hero background: slow, subtle zoom */
+@keyframes hero-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
 }

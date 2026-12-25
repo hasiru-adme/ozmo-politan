@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { lockScroll } from "@/lib/scrollLock";
 import {
   AnimatePresence,
   animate,
@@ -14,23 +15,15 @@ import {
 /* CONFIG                                                              */
 /* ------------------------------------------------------------------ */
 
-const BRAND = "Ozmo";
-const MIN_TIME = 1400; // ms: loader always shows at least this long
-const MAX_TIME = 6000; // ms: never wait longer than this (slow network safety)
+const LOGO = "/ozmopolitan-logo.png"; // file eka public/ folder eke thiyenna one
+const MIN_TIME = 600; // ms: just long enough to avoid a flash
+const MAX_TIME = 2000; // ms: never block the page longer than this
 const SESSION_KEY = "site-loader-seen"; // only show the full loader on first visit
 
 // Only assets needed for the FIRST screen. Edit these paths.
-const IMAGES: string[] = [
-  "/hero.webp", // <-- change to your Hero image(s)
-  ...Array.from(
-    { length: 10 },
-    (_, i) => `/journey-frames/frame_${String(i + 1).padStart(3, "0")}.webp`
-  ),
-];
+const IMAGES: string[] = [LOGO]; // only what the loader itself shows
 
-const VIDEOS: string[] = [
-  "/background.mp4", // <-- change to your ScrollVideoBackground video
-];
+const VIDEOS: string[] = [];
 
 const EASE = [0.76, 0, 0.24, 1] as const;
 
@@ -76,19 +69,26 @@ export default function SiteLoader() {
   /* ---------- lock scroll while visible ---------- */
   useEffect(() => {
     if (!visible) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    const unlock = lockScroll();
+    return unlock;
   }, [visible]);
+
+  const finish = useCallback(() => {
+    try {
+      sessionStorage.setItem(SESSION_KEY, "1");
+    } catch {}
+    setVisible(false);
+    // let the rest of the site know it can start its entrance animations
+    document.documentElement.dataset.loaded = "true";
+    window.dispatchEvent(new Event("site:loaded"));
+  }, []);
 
   /* ---------- preload everything ---------- */
   useEffect(() => {
     // returning visitor in the same session -> skip loader
     try {
       if (sessionStorage.getItem(SESSION_KEY)) {
-        finish();
+        queueMicrotask(finish); // defer: avoid setState synchronously inside the effect
         return;
       }
     } catch {}
@@ -116,7 +116,7 @@ export default function SiteLoader() {
 
     Promise.all([Promise.race([assets, maxTime]), minTime]).then(() => {
       if (cancelled) return;
-      animate(progress, 100, { duration: 0.25 }).then(() => {
+      animate(progress, 100, { duration: 0.1 }).then(() => {
         if (!cancelled) finish();
       });
     });
@@ -126,16 +126,6 @@ export default function SiteLoader() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  function finish() {
-    try {
-      sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {}
-    setVisible(false);
-    // let the rest of the site know it can start its entrance animations
-    document.documentElement.dataset.loaded = "true";
-    window.dispatchEvent(new Event("site:loaded"));
-  }
 
   return (
     <AnimatePresence>
@@ -149,33 +139,27 @@ export default function SiteLoader() {
           exit={
             reduce
               ? { opacity: 0, transition: { duration: 0.4 } }
-              : { y: "-100%", transition: { duration: 0.9, ease: EASE } }
+              : { y: "-100%", transition: { duration: 0.6, ease: EASE } }
           }
         >
-          {/* LOGO: letter by letter */}
-          <div className="flex overflow-hidden">
-            {BRAND.split("").map((ch, i) => (
-              <motion.span
-                key={i}
-                initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{
-                  duration: 0.7,
-                  delay: 0.1 + i * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="text-[clamp(56px,10vw,120px)] font-medium leading-none tracking-[-0.05em] text-neutral-900"
-              >
-                {ch}
-              </motion.span>
-            ))}
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.1 + BRAND.length * 0.08, type: "spring", stiffness: 300, damping: 14 }}
-              className="mb-[0.18em] ml-1 mt-auto h-[clamp(8px,1.2vw,14px)] w-[clamp(8px,1.2vw,14px)] rounded-full bg-[#F3B51B]"
-            />
-          </div>
+          {/* LOGO IMAGE */}
+          <motion.img
+            src={LOGO}
+            alt="Ozmopolitan"
+            draggable={false}
+            initial={
+              reduce
+                ? { opacity: 0 }
+                : { opacity: 0, y: 30, scale: 0.96, filter: "blur(12px)" }
+            }
+            animate={
+              reduce
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+            }
+            transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="h-auto w-[clamp(180px,28vw,320px)] select-none"
+          />
 
           {/* PROGRESS BAR */}
           <div className="mt-10 h-[2px] w-[min(240px,60vw)] overflow-hidden rounded bg-black/10">

@@ -2,7 +2,7 @@
 
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ChevronRight, Check, Sparkles } from "lucide-react";
 
 const steps = [
   {
@@ -221,7 +221,7 @@ export default function ModelSection() {
             delay={0.18}
             stagger={0.055}
             duration={0.55}
-            className="mt-1 text-[clamp(34px,4.5vw,62px)] font-normal leading-[1.02] tracking-[-0.045em] text-[#a57950]"
+            className="mt-1 text-[clamp(34px,4.5vw,62px)] font-normal leading-[1.02] tracking-[-0.045em] text-[#d88900]"
           />
 
           {/* Description */}
@@ -230,13 +230,13 @@ export default function ModelSection() {
             delay={0.15}
             stagger={0.025}
             duration={0.45}
-            className="mt-7 max-w-[540px] text-[14px] leading-[1.7] text-gray-600 md:text-[16px]"
+            className="mt-7 max-w-[540px] text-[14px] leading-[1.7] text-gray-600 md:text-[18px]"
           />
 
           {/* CTA */}
           <Reveal delay={0.3}>
             <motion.a
-              href="#contact"
+              href="#start"
               whileHover={{
                 y: -3,
               }}
@@ -247,7 +247,7 @@ export default function ModelSection() {
                 duration: 0.25,
                 ease,
               }}
-              className="group mt-7 inline-flex items-center gap-2.5 rounded-full bg-accent px-5 py-4 text-xs font-bold shadow-[0_10px_25px_rgba(243,181,27,0.18)]"
+              className="group mt-7 inline-flex items-center bg-accent shadow-[0_10px_25px_rgba(243,181,27,0.18)] min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold justify-center"
             >
               <span>See Your Monthly Plan</span>
 
@@ -257,7 +257,7 @@ export default function ModelSection() {
                 }}
                 className="flex"
               >
-                <ArrowRight size={17} />
+                <ChevronRight size={17} />
               </motion.span>
             </motion.a>
           </Reveal>
@@ -426,7 +426,7 @@ export default function ModelSection() {
             delay={0.05}
             stagger={0.045}
             duration={0.5}
-            className="max-w-[700px] text-[18px] leading-[1.35] tracking-[-0.02em] text-gray-700 md:text-[22px]"
+            className="max-w-[700px] text-[15px] leading-[1.35] tracking-[-0.02em] text-gray-700 md:text-[22px]"
           />
 
           <motion.div
@@ -460,7 +460,7 @@ export default function ModelSection() {
                 ease: "easeInOut",
               }}
             >
-              <ArrowRight size={14} />
+              <ChevronRight size={14} />
             </motion.span>
           </motion.div>
         </div>

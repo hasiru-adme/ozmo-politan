@@ -9,7 +9,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import {
     ArrowLeft,
-    ArrowRight,
+    ChevronRight,
 } from "lucide-react";
 
 const images = [
@@ -459,7 +459,7 @@ export default function HeroImageSlider() {
                             md:w-11
                         "
                     >
-                        <ArrowRight
+                        <ChevronRight
                             size={17}
                             strokeWidth={1.7}
                         />

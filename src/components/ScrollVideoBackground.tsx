@@ -1,71 +1,41 @@
 "use client";
 
-import { useScroll, useMotionValueEvent } from "framer-motion";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
-const FRAME_COUNT = 150; // ffmpeg eken hadapu frames gana
-const frameSrc = (i: number) =>
-  `/hero-scroll/scene_${String(i + 1).padStart(4, "0")}.webp`;
+// One still image per section, in place of the old 80-frame scroll animation.
+const BACKGROUNDS = [
+  { id: "question", src: "/images/bg/question.webp" },
+  { id: "final-cta", src: "/images/bg/final-cta.webp" },
+];
 
 export default function ScrollVideoBackground() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imagesRef = useRef<HTMLImageElement[]>([]);
-  const currentRef = useRef(0);
-
-  // target nathi nisa muluwa page eke scroll progress eka (0 -> 1)
-  const { scrollYProgress } = useScroll();
-
-  const draw = useCallback((index: number) => {
-    const canvas = canvasRef.current;
-    const img = imagesRef.current[index];
-    if (!canvas || !img || !img.complete || !img.naturalWidth) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
-  }, []);
+  const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = canvas.clientWidth * dpr;
-      canvas.height = canvas.clientHeight * dpr;
-      draw(currentRef.current);
-    };
-
-    imagesRef.current = Array.from({ length: FRAME_COUNT }, (_, i) => {
-      const img = new Image();
-      img.src = frameSrc(i);
-      if (i === 0) img.onload = () => draw(0);
-      return img;
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target.id);
+        else visible.delete(e.target.id);
+      }
+      setActive(BACKGROUNDS.find((b) => visible.has(b.id))?.id ?? null);
     });
-
-    resize();
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, [draw]);
-
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const index = Math.min(FRAME_COUNT - 1, Math.max(0, Math.floor(v * FRAME_COUNT)));
-    if (index !== currentRef.current) {
-      currentRef.current = index;
-      requestAnimationFrame(() => draw(index));
+    for (const { id } of BACKGROUNDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
     }
-  });
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 z-0 h-full w-full pointer-events-none"
-    />
+    <div aria-hidden className="pointer-events-none fixed left-0 top-0 z-0 h-lvh w-full">
+      {BACKGROUNDS.map(({ id, src }) => (
+        <div
+          key={id}
+          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${active === id ? "opacity-100" : "opacity-0"}`}
+          style={{ backgroundImage: `url(${src})` }}
+        />
+      ))}
+    </div>
   );
 }

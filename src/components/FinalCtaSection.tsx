@@ -2,7 +2,7 @@
 
 import { motion, useInView } from "framer-motion";
 import { useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import ContactModal from "./ContactModal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -47,15 +47,15 @@ function AnimatedWords({
           animate={
             inView
               ? {
-                  opacity: 1,
-                  y: 0,
-                  filter: "blur(0px)",
-                }
+                opacity: 1,
+                y: 0,
+                filter: "blur(0px)",
+              }
               : {
-                  opacity: 0,
-                  y: 20,
-                  filter: "blur(5px)",
-                }
+                opacity: 0,
+                y: 20,
+                filter: "blur(5px)",
+              }
           }
           transition={{
             duration,
@@ -79,7 +79,7 @@ export default function FinalCtaSection() {
 
   return (
     <section
-      id="contact"
+     id="final-cta"
       className="
         relative
         flex
@@ -98,7 +98,6 @@ export default function FinalCtaSection() {
     >
       {/* =================================
           AMBIENT BACKGROUND
-          (glows boosted so the glass blur shows)
       ================================= */}
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -186,7 +185,7 @@ export default function FinalCtaSection() {
           z-10
           flex
           w-full
-          max-w-[1050px]
+          max-w-[900px]
           flex-col
           items-center
           rounded-[36px]
@@ -315,7 +314,7 @@ export default function FinalCtaSection() {
             font-normal
             leading-[0.95]
             tracking-[-0.05em]
-            text-[#a57950]
+            text-[#d88900]
           "
         />
 
@@ -334,7 +333,7 @@ export default function FinalCtaSection() {
             text-[14px]
             leading-[1.75]
             text-gray-600
-            md:text-[16px]
+            md:text-[18px]
           "
         />
 
@@ -368,24 +367,7 @@ export default function FinalCtaSection() {
           }}
           onClick={() => setModalOpen(true)}
           className="
-            group
-            relative
-            mt-9
-            inline-flex
-            items-center
-            gap-3
-            overflow-hidden
-            rounded-full
-            bg-black
-            px-6
-            py-4
-            text-xs
-            font-bold
-            text-white
-            shadow-[0_12px_30px_rgba(0,0,0,0.10)]
-            transition-all
-            duration-300
-            hover:shadow-[0_18px_40px_rgba(0,0,0,0.16)]
+            group relative mt-9 inline-flex items-center overflow-hidden bg-black text-white shadow-[0_12px_30px_rgba(0,0,0,0.10)] transition-all duration-300 hover:shadow-[0_18px_40px_rgba(0,0,0,0.16)] min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold justify-center
           "
         >
           {/* Hover glow */}
@@ -402,7 +384,7 @@ export default function FinalCtaSection() {
             "
           />
 
-          <span className="relative">Let's Talk About Youddr Business</span>
+          <span className="relative">Let&apos;s Talk About Your Business</span>
 
           <span
             className="
@@ -419,7 +401,7 @@ export default function FinalCtaSection() {
               group-hover:bg-accent
             "
           >
-            <ArrowRight
+            <ChevronRight
               size={16}
               className="
                 transition-transform
@@ -461,7 +443,7 @@ export default function FinalCtaSection() {
           "
         >
           <span className="h-1 w-1 rounded-full bg-accent" />
-       
+
         </motion.div>
 
         {/* Bottom accent */}

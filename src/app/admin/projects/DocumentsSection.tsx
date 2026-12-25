@@ -2,16 +2,13 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { FileText, Trash2, Upload } from "lucide-react";
 import { useToast } from "@/components/Toast";
+import { btnGhost, btnIcon } from "@/components/admin/ui";
+import type { ProjectDoc } from "./types";
 
-type Doc = {
-  id: string;
-  fileName: string;
-  fileUrl: string;
-  fileSize: number;
-  mimeType: string;
-  createdAt: string;
-};
+// Keep in sync with the allow-list in /api/admin/documents
+const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.pptx";
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -19,7 +16,7 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function DocumentsSection({ projectId, documents }: { projectId: string; documents: Doc[] }) {
+export default function DocumentsSection({ projectId, documents }: { projectId: string; documents: ProjectDoc[] }) {
   const router = useRouter();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,6 +28,7 @@ export default function DocumentsSection({ projectId, documents }: { projectId: 
 
     if (file.size > 10 * 1024 * 1024) {
       toast("File too large (max 10MB)", "error");
+      e.target.value = "";
       return;
     }
 
@@ -40,16 +38,12 @@ export default function DocumentsSection({ projectId, documents }: { projectId: 
       formData.append("file", file);
       formData.append("projectId", projectId);
 
-      const res = await fetch("/api/admin/documents", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error((await res.json()).error || "Upload failed");
+      const res = await fetch("/api/admin/documents", { method: "POST", body: formData });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || "Upload failed");
       toast("Document uploaded");
       router.refresh();
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Upload failed", "error");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -73,42 +67,35 @@ export default function DocumentsSection({ projectId, documents }: { projectId: 
   }
 
   return (
-    <div className="mt-4 pt-3 border-t border-sage-light">
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-xs text-sage-dark">Documents ({documents.length})</p>
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          className="text-xs bg-sage-light text-sage-dark font-medium px-3 py-1.5 rounded-lg hover:bg-sage-light/70 transition"
-        >
-          {uploading ? "Uploading..." : "+ Upload"}
+    <section>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-semibold">
+          Documents <span className="font-normal text-muted">({documents.length})</span>
+        </h3>
+        <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className={btnGhost}>
+          <Upload size={14} /> {uploading ? "Uploading..." : "Upload"}
         </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          className="hidden"
-          onChange={handleFileSelect}
-        />
+        <input ref={fileInputRef} type="file" accept={ACCEPT} className="hidden" onChange={handleFileSelect} />
       </div>
 
-      {documents.length > 0 && (
-        <div className="flex flex-col gap-1.5">
+      {documents.length === 0 ? (
+        <p className="text-sm text-muted">No documents uploaded.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
           {documents.map((d) => (
-            <div key={d.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 group">
-              <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="flex-1 truncate hover:underline">
-                📄 {d.fileName}
+            <li key={d.id} className="flex items-center gap-2 rounded-lg border border-line bg-sand/40 px-3 py-2 text-sm">
+              <FileText size={15} className="shrink-0 text-muted" />
+              <a href={d.fileUrl} className="min-w-0 flex-1 truncate hover:underline" title={d.fileName}>
+                {d.fileName}
               </a>
-              <span className="text-gray-400 mx-2">{formatSize(d.fileSize)}</span>
-              <button
-                onClick={() => handleDelete(d.id, d.fileName)}
-                className="text-red-400 underline opacity-0 group-hover:opacity-100 transition"
-              >
-                Delete
+              <span className="shrink-0 text-xs text-muted">{formatSize(d.fileSize)}</span>
+              <button onClick={() => handleDelete(d.id, d.fileName)} className={`${btnIcon} hover:!text-red-ink`} aria-label={`Delete ${d.fileName}`}>
+                <Trash2 size={14} />
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

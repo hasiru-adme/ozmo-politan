@@ -1,53 +1,61 @@
+import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { Badge, EmptyState, PageHeader, TableCard, formatDate, td, th } from "@/components/admin/ui";
 
 export default async function ClientsPage() {
+  await requireAdmin();
   const clients = await prisma.user.findMany({
     where: { role: "CLIENT" },
-    include: { projects: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      createdAt: true,
+      _count: { select: { projects: true } }, // count only - don't load every project row
+    },
     orderBy: { createdAt: "desc" },
   });
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6">Clients</h1>
+    <div>
+      <PageHeader title="Clients" description={`${clients.length} registered client${clients.length === 1 ? "" : "s"}`} />
 
       {clients.length === 0 ? (
-        <div className="p-8 rounded-xl bg-sage-light/30 text-center text-sm text-sage-dark">
-          No clients have signed up yet.
-        </div>
+        <EmptyState title="No clients yet" hint="Clients show up here after they sign up." />
       ) : (
-        <div className="bg-white border border-sage-light rounded-xl overflow-hidden">
+        <TableCard>
           <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-sage-light bg-sage-light/20 text-left">
-                <th className="px-4 py-3 font-medium text-sage-dark">Name</th>
-                <th className="px-4 py-3 font-medium text-sage-dark">Email</th>
-                <th className="px-4 py-3 font-medium text-sage-dark">Projects</th>
-                <th className="px-4 py-3 font-medium text-sage-dark">Joined</th>
+            <thead className="border-b border-line bg-sand/60">
+              <tr>
+                <th className={th}>Name</th>
+                <th className={th}>Email</th>
+                <th className={th}>Phone</th>
+                <th className={th}>Projects</th>
+                <th className={th}>Joined</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {clients.map((c) => (
-                <tr key={c.id} className="border-b border-sage-light last:border-0 hover:bg-sage-light/10">
-                  <td className="px-4 py-3 font-medium">{c.name || "—"}</td>
-                  <td className="px-4 py-3 text-sage-dark">{c.email}</td>
-                  <td className="px-4 py-3">
-                    {c.projects.length > 0 ? (
-                      <span className="text-xs px-2.5 py-1 rounded-full bg-gold-light text-gold-dark font-medium">
-                        {c.projects.length} project{c.projects.length > 1 ? "s" : ""}
-                      </span>
+                <tr key={c.id} className="transition hover:bg-sand/40">
+                  <td className={`${td} font-medium`}>{c.name || "-"}</td>
+                  <td className={`${td} text-muted`}>{c.email}</td>
+                  <td className={`${td} whitespace-nowrap text-muted`}>{c.phone || "-"}</td>
+                  <td className={td}>
+                    {c._count.projects > 0 ? (
+                      <Badge tone="accent">
+                        {c._count.projects} project{c._count.projects > 1 ? "s" : ""}
+                      </Badge>
                     ) : (
-                      <span className="text-xs text-gray-400">No projects</span>
+                      <span className="text-xs text-muted">No projects</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-sage-dark">
-                    {c.createdAt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
-                  </td>
+                  <td className={`${td} whitespace-nowrap text-muted`}>{formatDate(c.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCard>
       )}
     </div>
   );

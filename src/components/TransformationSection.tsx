@@ -2,13 +2,12 @@
 
 import { motion, useInView, useScroll } from "framer-motion";
 import { useRef } from "react";
-import { X, Check, ArrowRight, Zap } from "lucide-react";
+import { X, Check, ChevronRight, Zap } from "lucide-react";
 import { Easing } from "framer-motion";
 import ScrollFrameBackground, { FrameSet } from "./ScrollFrameBackground";
 
 /* ------------------------------------------------------------------
-   BACKGROUND FRAMES  -> change these 4 values to match your files.
-   Example file: /public/images/transformation-frames/ezgif-frame-001.jpg
+   BACKGROUND FRAMES  
 ------------------------------------------------------------------ */
 const BG_FRAMES: FrameSet = {
   prefix: "/images/transformation-frames/ezgif-frame-",
@@ -376,7 +375,7 @@ function Connector() {
           </motion.span>
         </div>
 
-        <ArrowRight
+        <ChevronRight
           size={22}
           className="text-accent md:hidden"
         />
@@ -474,7 +473,7 @@ export default function TransformationSection() {
               duration: 0.6,
               delay: 0.55,
             }}
-            className="max-w-[560px] mt-6 text-[14px] md:text-[16px] leading-[1.7] text-gray-400"
+            className="max-w-[560px] mt-6 text-[14px] md:text-[15px] leading-[1.7] text-gray-400"
           >
             Instead of adding more tools to manage, we connect the right
             systems around the way your business actually works.
@@ -518,7 +517,7 @@ export default function TransformationSection() {
               className="flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.12em] text-accent"
             >
               <span>Your business, connected</span>
-              <ArrowRight size={17} />
+              <ChevronRight size={17} />
             </motion.div>
           </div>
         </Reveal>

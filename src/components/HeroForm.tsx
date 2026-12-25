@@ -1,12 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check } from "lucide-react";
+import { ChevronRight, Check } from "lucide-react";
 import { useState } from "react";
+import ServiceSelect from "./ServiceSelect";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-// card eka ena animation + athule fields eka eka enna stagger
 const card = {
   hidden: { opacity: 0, y: 30, scale: 0.97 },
   show: {
@@ -29,21 +29,26 @@ const item = {
 };
 
 const field =
-  "w-full rounded-xl border border-black/10 bg-white/40 px-4 py-3 text-xs text-gray-900 " +
-  "placeholder:text-gray-500 outline-none backdrop-blur-sm transition " +
-  "focus:border-accent focus:bg-white/70 focus:shadow-[0_0_0_4px_rgba(243,181,27,0.15)]";
+  "w-full rounded-lg border border-white/15 bg-white/[0.07] px-3.5 py-3 text-sm text-white " +
+  "placeholder:text-white/60 outline-none focus:border-[#f5b800]";
 
 export default function HeroForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
-  const [hpField, setHpField] = useState(""); // honeypot — real users walata empty ma thiyenawa
+  const [service, setService] = useState("");
+  const [hpField, setHpField] = useState(""); // honeypot
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!service) {
+      setErrorMsg("Please select a service");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setErrorMsg("");
 
@@ -51,7 +56,13 @@ export default function HeroForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, message, hpField }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          message: `Business: ${business}\nService: ${service}`,
+          hpField,
+        }),
       });
 
       const data = await res.json();
@@ -65,8 +76,9 @@ export default function HeroForm() {
       setStatus("success");
       setName("");
       setEmail("");
+      setBusiness("");
       setPhone("");
-      setMessage("");
+      setService("");
     } catch {
       setErrorMsg("Network error — please try again");
       setStatus("error");
@@ -74,20 +86,12 @@ export default function HeroForm() {
   }
 
   return (
-    <div className="relative w-full max-w-[440px] md:ml-auto">
-      {/* form eka pitipassen soft glow ekak, hemin pulse wenawa */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-[260px] w-[260px] rounded-full bg-accent blur-[90px]"
-        animate={{ opacity: [0.18, 0.3, 0.18], scale: [1, 1.1, 1] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      />
-
+    <div className="relative w-full max-w-[400px] lg:ml-auto lg:max-w-[316px]">
       <motion.div
         variants={card}
         initial="hidden"
         animate="show"
-        className="relative overflow-hidden rounded-3xl border border-white/60 bg-white/35 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.10)] backdrop-blur-xl md:p-7"
+        className="relative rounded-2xl border border-white/10 bg-black/35 p-5 text-white backdrop-blur-sm"
       >
         <AnimatePresence mode="wait">
           {status !== "success" ? (
@@ -97,7 +101,7 @@ export default function HeroForm() {
               exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
               className="flex flex-col gap-3"
             >
-              {/* Honeypot — real users ta penne na */}
+              {/* Honeypot */}
               <div
                 aria-hidden="true"
                 style={{ position: "absolute", left: "-9999px", top: "-9999px", height: 0, overflow: "hidden" }}
@@ -113,86 +117,62 @@ export default function HeroForm() {
               </div>
 
               <motion.div variants={item}>
-                <div className="mb-1.5 flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.13em] text-gray-600">
-                  <span className="block h-0.5 w-4 bg-accent" />
-                  Start with the problem
-                </div>
-                <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em]">
-                  Let&apos;s talk about your business
-                </h3>
-                <p className="mt-1 text-xs text-gray-600">
-                  Tell us what&apos;s slowing you down — no pressure, no tech jargon.
-                </p>
+                <h3 className="text-2xl font-bold text-white">Let&apos;s Talk</h3>
+                <p className="mt-1 text-sm text-white/70">Tell us about your business.</p>
               </motion.div>
 
-              <motion.input
-                variants={item}
-                placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                maxLength={100}
-                className={field}
-              />
-              <motion.input
-                variants={item}
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                maxLength={150}
-                className={field}
-              />
-              <motion.input
-                variants={item}
-                type="tel"
-                placeholder="Phone (optional)"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                maxLength={30}
-                className={field}
-              />
-              <motion.textarea
-                variants={item}
-                placeholder="What's slowing your business down?"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                required
-                maxLength={2000}
-                rows={3}
-                className={`${field} resize-none`}
-              />
+              <label className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+                Your name
+                <input autoComplete="name" required maxLength={100}
+                  value={name} onChange={(e) => setName(e.target.value)} className={field} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+                Business name
+                <input autoComplete="organization" required maxLength={100}
+                  value={business} onChange={(e) => setBusiness(e.target.value)} className={field} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+                Email address
+                <input type="email" autoComplete="email" required maxLength={150}
+                  value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+                Phone (optional)
+                <input type="tel" autoComplete="tel" maxLength={30}
+                  value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
+              </label>
+              <div className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+                <span aria-hidden="true">Service</span>
+                <ServiceSelect value={service} onChange={setService} className={field} />
+              </div>
 
               <AnimatePresence>
                 {status === "error" && (
                   <motion.p
+                    role="alert"
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="text-xs text-red-500"
+                    className="text-sm text-red-300"
                   >
                     {errorMsg}
                   </motion.p>
                 )}
               </AnimatePresence>
 
-              <motion.button
-                variants={item}
-                type="submit"
-                disabled={status === "loading"}
-                whileHover={{ y: -3, scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className="group relative mt-1 inline-flex items-center justify-center gap-3 overflow-hidden rounded-full bg-black px-6 py-4 text-xs font-bold text-white shadow-[0_12px_30px_rgba(0,0,0,0.12)] transition-shadow hover:shadow-[0_18px_40px_rgba(0,0,0,0.18)] disabled:opacity-70"
-              >
-                <span className="absolute inset-0 -translate-x-full bg-white/[0.08] transition-transform duration-500 group-hover:translate-x-0" />
-                <span className="relative">
-                  {status === "loading" ? "Sending..." : "Send message"}
-                </span>
-                <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-white/10 transition group-hover:bg-accent">
-                  <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
-                </span>
-              </motion.button>
+              <button type="submit" disabled={status === "loading"}
+                className="mt-1 inline-flex items-center justify-center bg-[#f5b800] text-black disabled:opacity-70 min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold">
+                {status === "loading" ? "Sending..." : "Send Enquiry"}
+                <ChevronRight size={16} />
+              </button>
+
+              <motion.p variants={item} className="text-center text-xs text-white/60">
+                By sending this you agree to our{" "}
+                <a href="/privacy" className="underline hover:text-white">
+                  Privacy Policy
+                </a>
+                .
+              </motion.p>
             </motion.form>
           ) : (
             <motion.div
@@ -206,17 +186,17 @@ export default function HeroForm() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.15 }}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-accent"
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-ink"
               >
                 <Check size={26} />
               </motion.span>
-              <h3 className="text-xl font-semibold tracking-[-0.02em]">Message sent</h3>
-              <p className="max-w-[260px] text-xs leading-relaxed text-gray-600">
-                We&apos;ll get back to you within one business day.
+              <h3 className="text-xl font-semibold tracking-[-0.02em] text-white">Message sent</h3>
+              <p className="max-w-[280px] text-sm leading-relaxed text-white/60">
+                Thanks, we&apos;ve received your message. We&apos;ll reply as soon as we can.
               </p>
               <button
                 onClick={() => setStatus("idle")}
-                className="mt-3 rounded-full bg-black px-5 py-2.5 text-xs font-medium text-white transition hover:-translate-y-0.5"
+                className="mt-3 bg-ink text-white transition hover:-translate-y-0.5 inline-flex min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold items-center justify-center"
               >
                 Send another
               </button>

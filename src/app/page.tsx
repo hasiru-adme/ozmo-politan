@@ -2,37 +2,56 @@ import HeroSection from "@/components/HeroSection";
 import ProblemSection from "@/components/ProblemSection";
 import QuestionSection from "@/components/QuestionSection";
 import JourneySection from "@/components/JourneySection";
-import TransformationSection from "@/components/TransformationSection";
 import NeedsSection from "@/components/NeedsSection";
-import HowSection from "@/components/HowSection";
-import ModelSection from "@/components/ModelSection";
 import CaseSection from "@/components/CaseSection";
 import WhySection from "@/components/WhySection";
+
 import FinalCtaSection from "@/components/FinalCtaSection";
 import SiteFooter from "@/components/SiteFooter";
-import PackagesSection from "@/components/PackagesSection";
 import ScrollVideoBackground from "@/components/ScrollVideoBackground";
-import AdmeTechSection from "@/components/AdmeTechSection";
+import WhoWeHelpSection from "@/components/WhoWeHelpSection";
+import PricingSection from "@/components/PricingSection";
 
-export default function HomePage() {
+export default function Home() {
   return (
     <>
-      <ScrollVideoBackground />
-      <main className="relative z-10">
-        <HeroSection />
+       <ScrollVideoBackground />
+      <main id="main" className="relative z-10">
+
+      {/* 1 */}
+      <HeroSection />
+
+      {/* 2 */}
+      <div id="problems">
         <ProblemSection />
         <QuestionSection />
+      </div>
+
+      {/* 3 */}
+      <div id="solutions">
         <JourneySection />
-        {/* <TransformationSection /> */}
         <NeedsSection />
-        <HowSection />
-        <ModelSection />
+      </div>
+
+      {/* 4 */}
+      <div id="action">
         <CaseSection />
-        <WhySection />
-        <PackagesSection />
+      </div>
+
+      {/* 6 */}
+      <WhoWeHelpSection />
+
+      {/* 7 */}
+      <WhySection />
+
+
+      {/* 9 */}
+      <div id="start">
+        <PricingSection />
         <FinalCtaSection />
-           <AdmeTechSection />
-        <SiteFooter />
+      </div>
+
+      <SiteFooter />
       </main>
     </>
   );

@@ -58,7 +58,7 @@ export default function PlanDownload({ answers }: { answers: PlanAnswer[] }) {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3, ease }}
             whileHover={{ y: -2 }}
-            className="mx-auto inline-flex items-center gap-2.5 rounded-full border border-accent/60 bg-accent/15 px-5 py-3 text-xs font-bold text-gray-900"
+            className="mx-auto inline-flex items-center border border-accent/60 bg-accent/15 text-gray-900 min-h-11 rounded-full px-5 gap-2 text-sm font-bold justify-center"
           >
             <FileText size={15} />
             Get your growth plan (PDF)
@@ -108,7 +108,7 @@ export default function PlanDownload({ answers }: { answers: PlanAnswer[] }) {
             <button
               type="submit"
               disabled={status === "loading"}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-black px-5 py-3 text-xs font-bold text-white disabled:opacity-60"
+              className="inline-flex items-center justify-center bg-black text-white disabled:opacity-60 min-h-11 rounded-full px-5 gap-2 text-sm font-bold"
             >
               <Download size={15} />
               {status === "loading"
