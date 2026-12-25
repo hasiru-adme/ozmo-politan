@@ -49,9 +49,9 @@ export default function CustomPaymentForm({ projectId }: { projectId: string }) 
 
   async function handleApprove({ orderId }: OnApproveDataOneTimePayments) {
     try {
-      const { ok } = await captureOrder(orderId);
+      const { ok, pending, review } = await captureOrder(orderId);
       if (!ok) {
-        setError("Payment failed, please try again.");
+        setError(pending || review ? "Your payment is being checked. Please do not pay again; contact us if it does not update." : "Payment failed, please try again.");
         return;
       }
 

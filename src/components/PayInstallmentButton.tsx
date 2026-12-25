@@ -31,8 +31,9 @@ export default function PayInstallmentButton({
           return { orderId: id };
         }}
         onApprove={async ({ orderId }: OnApproveDataOneTimePayments) => {
-          const { ok } = await captureOrder(orderId);
+          const { ok, pending, review } = await captureOrder(orderId);
           if (ok) router.refresh();
+          else if (pending || review) alert("Your payment is being checked. Please do not pay again; contact us if it does not update.");
           else alert("Payment failed, please try again.");
         }}
         presentationMode="auto"

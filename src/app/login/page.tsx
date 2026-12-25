@@ -137,10 +137,7 @@ function LoginForm() {
         </form>
 
         <p className="text-sm text-muted text-center mt-6">
-          Don&apos;t have an account?{" "}
-          <a href="/signup" className="text-accent-text font-medium hover:underline">
-            Sign up
-          </a>
+          Client accounts are by invitation.
         </p>
       </div>
     </div>

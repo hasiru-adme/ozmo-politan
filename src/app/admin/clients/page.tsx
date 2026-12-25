@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/session";
+import InviteClientForm from "./InviteClientForm";
 import { prisma } from "@/lib/prisma";
 import { Badge, EmptyState, PageHeader, TableCard, formatDate, td, th } from "@/components/admin/ui";
 
@@ -21,8 +22,10 @@ export default async function ClientsPage() {
     <div>
       <PageHeader title="Clients" description={`${clients.length} registered client${clients.length === 1 ? "" : "s"}`} />
 
+      <InviteClientForm />
+
       {clients.length === 0 ? (
-        <EmptyState title="No clients yet" hint="Clients show up here after they sign up." />
+        <EmptyState title="No clients yet" hint="Invite a client to get started." />
       ) : (
         <TableCard>
           <table className="w-full text-sm">

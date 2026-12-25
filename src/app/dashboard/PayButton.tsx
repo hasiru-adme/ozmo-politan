@@ -35,10 +35,12 @@ export default function PayButton({ installmentId }: { installmentId: string }) 
         }}
         onApprove={async ({ orderId }: OnApproveDataOneTimePayments) => {
           try {
-            const { ok } = await captureOrder(orderId);
+            const { ok, pending, review } = await captureOrder(orderId);
             if (ok) {
               toast("Payment successful");
               router.refresh();
+            } else if (pending || review) {
+              toast("Your payment is being checked. Please do not pay again; contact us if it does not update.", "error");
             } else {
               toast("Payment failed, please try again", "error");
             }

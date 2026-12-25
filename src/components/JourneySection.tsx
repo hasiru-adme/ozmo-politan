@@ -505,7 +505,7 @@ function FrameStage() {
 
           {/* END BUTTON: RIGHT (Let's Talk) */}
           <motion.a
-            href="#start"
+            href="/book"
             initial={false}
             animate={done ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
             transition={{
@@ -547,7 +547,7 @@ function FrameStage() {
             >
               <MessageCircle size={15} />
             </motion.span>
-            Let&apos;s Talk
+            Book a Free Call
           </motion.a>
 
           {/* PROGRESS DOTS */}

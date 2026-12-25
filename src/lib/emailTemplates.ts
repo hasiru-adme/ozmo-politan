@@ -173,3 +173,15 @@ export const bookingConfirmEmail = (name: string, when: string) => ({
     paragraphs: [`We will phone you on ${when}.`, `To change or cancel, reply to this email or call ${LEGAL.phone}.`],
   }),
 });
+
+export const clientInviteEmail = (name: string, link: string) => ({
+  subject: "Your Ozmopolitan client area",
+  ...render({
+    heading: `Welcome, ${name}`,
+    paragraphs: [
+      "You can see your project’s progress and payments in your client area. Set your password to get started.",
+      "The link works for a short time. If it has expired, use “Forgot password” on the login page.",
+    ],
+    cta: { label: "Set your password", href: link },
+  }),
+});

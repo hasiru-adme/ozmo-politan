@@ -44,6 +44,10 @@ export async function createOrder(installmentId: string): Promise<{ id: string }
     // PayPal already took the money but our DB missed it => settle it (with the amount check), do NOT charge again
     if (st === "COMPLETED") {
       const cap = order?.purchaseUnits?.[0]?.payments?.captures?.[0];
+      // Captured but not final (PayPal review): do not mark it paid and do not charge again.
+      if (cap?.id && String(cap.status) === "PENDING") {
+        throw new Error("Your earlier payment is still being checked by PayPal. Please do not pay again.");
+      }
       if (cap?.id) {
         const r = await settleCapture(pending.providerOrderId, {
           id: cap.id,

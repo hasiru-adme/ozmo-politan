@@ -26,7 +26,7 @@ export default function NotFound() {
             Back to home
           </Link>
           <Link
-            href="/#start"
+            href="/book"
             className="border border-ink/20 text-ink transition hover:bg-ink/5 inline-flex min-h-11 rounded-full px-5 gap-2 text-sm font-bold items-center justify-center"
           >
             Book a free call

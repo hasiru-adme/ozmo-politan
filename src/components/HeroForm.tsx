@@ -29,7 +29,7 @@ const item = {
 };
 
 const field =
-  "w-full rounded-lg border border-white/15 bg-white/[0.07] px-3.5 py-3 text-sm text-white " +
+  "w-full rounded-lg border border-white/15 bg-white/[0.07] px-3.5 py-2.5 text-base sm:text-sm text-white " +
   "placeholder:text-white/60 outline-none focus:border-[#f5b800]";
 
 export default function HeroForm() {
@@ -86,7 +86,7 @@ export default function HeroForm() {
   }
 
   return (
-    <div className="relative w-full max-w-[400px] lg:ml-auto lg:max-w-[316px]">
+    <div className="relative w-full max-w-[520px] lg:ml-auto lg:max-w-[360px] xl:max-w-[420px]">
       <motion.div
         variants={card}
         initial="hidden"
@@ -99,7 +99,7 @@ export default function HeroForm() {
               key="form"
               onSubmit={handleSubmit}
               exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
-              className="flex flex-col gap-3"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
               {/* Honeypot */}
               <div
@@ -116,7 +116,7 @@ export default function HeroForm() {
                 />
               </div>
 
-              <motion.div variants={item}>
+              <motion.div variants={item} className="sm:col-span-2">
                 <h3 className="text-2xl font-bold text-white">Let&apos;s Talk</h3>
                 <p className="mt-1 text-sm text-white/70">Tell us about your business.</p>
               </motion.div>
@@ -141,7 +141,7 @@ export default function HeroForm() {
                 <input type="tel" autoComplete="tel" maxLength={30}
                   value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
               </label>
-              <div className="flex flex-col gap-1 text-xs font-semibold text-white/80">
+              <div className="flex flex-col gap-1 text-xs font-semibold text-white/80 sm:col-span-2">
                 <span aria-hidden="true">Service</span>
                 <ServiceSelect value={service} onChange={setService} className={field} />
               </div>
@@ -153,7 +153,7 @@ export default function HeroForm() {
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="text-sm text-red-300"
+                    className="text-sm text-red-300 sm:col-span-2"
                   >
                     {errorMsg}
                   </motion.p>
@@ -161,12 +161,12 @@ export default function HeroForm() {
               </AnimatePresence>
 
               <button type="submit" disabled={status === "loading"}
-                className="mt-1 inline-flex items-center justify-center bg-[#f5b800] text-black disabled:opacity-70 min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold">
+                className="sm:col-span-2 inline-flex items-center justify-center bg-[#f5b800] text-black disabled:opacity-70 min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold">
                 {status === "loading" ? "Sending..." : "Send Enquiry"}
                 <ChevronRight size={16} />
               </button>
 
-              <motion.p variants={item} className="text-center text-xs text-white/60">
+              <motion.p variants={item} className="text-center text-xs text-white/60 sm:col-span-2">
                 By sending this you agree to our{" "}
                 <a href="/privacy" className="underline hover:text-white">
                   Privacy Policy

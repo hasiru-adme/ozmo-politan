@@ -60,6 +60,12 @@ export default function SiteFooter() {
             >
               {CTA.label} <ChevronRight size={17} />
             </Link>
+            <p className="mt-4 text-sm text-white/70">
+              Already spoken with Anthony?{" "}
+              <Link href="/quote?from=meeting" className="font-bold text-accent underline">
+                Get your written quote
+              </Link>
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:gap-8">

@@ -15,7 +15,7 @@ export default function HeroSection() {
 
       <section
         id="top"
-        className="relative flex min-h-[100svh] items-center bg-[#0d0b09] px-[5vw] pb-16 pt-[120px] text-white lg:min-h-[94svh] lg:pb-10 lg:pt-[108px]"
+        className="relative flex min-h-[100svh] items-center bg-[#0d0b09] px-[5vw] pb-16 pt-[120px] text-white lg:min-h-[94svh] lg:pb-10 lg:pt-[96px]"
       >
         {/* Background image with a slow zoom. The wrapper clips it, so the form dropdown is not clipped. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -28,7 +28,7 @@ export default function HeroSection() {
         {/* Right-side shade behind the form (desktop) */}
         <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-l from-black/65 via-black/30 to-transparent lg:block" />
 
-        <div className="relative grid w-full items-center gap-10 lg:grid-cols-[1fr_316px]">
+        <div className="relative grid w-full items-center gap-10 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_420px]">
           {/* On mobile this fills the first screen, so the form comes after it */}
           <div className="flex min-h-[calc(100svh-160px)] flex-col items-start justify-center lg:block lg:min-h-0">
             <p className="mb-6 inline-flex items-center gap-2 rounded-md border border-[#f5b800]/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wide">

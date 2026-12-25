@@ -482,7 +482,7 @@ export default function HowSection({ compact = false }: { compact?: boolean }) {
 
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                   <a
-                    href="#start"
+                    href="/book"
                     className="group inline-flex items-center bg-black text-white shadow-[0_12px_30px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 min-h-11 rounded-full px-5 gap-2 text-sm font-bold justify-center"
                   >
                     Let&apos;s build it

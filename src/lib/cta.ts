@@ -1,5 +1,5 @@
-// Quote buttons always go to the public quote form. Calls are booked on /book.
+// Main site buttons book a call. People who already met us use the quote link.
 export const CTA = {
-  href: "/quote",
-  label: "Get a Free Quote",
+  href: "/book",
+  label: "Book a Free Call",
 };
