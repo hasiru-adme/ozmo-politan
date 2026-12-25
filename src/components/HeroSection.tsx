@@ -1,6 +1,5 @@
 "use client";
 
-import { CTA } from "@/lib/cta";
 
 import {
   ChevronRight,
@@ -59,13 +58,20 @@ export default function HeroSection() {
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href={CTA.href} className="inline-flex items-center bg-[#f5b800] text-black min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold justify-center">
-                {CTA.label} <ChevronRight size={16} />
+              <a href="/book" className="inline-flex items-center bg-[#f5b800] text-black min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold justify-center">
+                Book a Free Call <ChevronRight size={16} />
               </a>
               <a href="#solutions" className="border border-white/50 text-white inline-flex min-h-[52px] rounded-full px-6 gap-2 text-sm font-bold items-center justify-center">
                 Explore Our Solutions
               </a>
             </div>
+
+            <p className="mt-4 text-sm text-white/80">
+              Already spoken with Anthony?{" "}
+              <a href="/quote?from=meeting" className="font-bold text-[#f5b800] underline">
+                Get your written quote
+              </a>
+            </p>
 
             <p className="mt-5 flex items-center gap-2 text-xs text-white/70 md:text-sm">
               <MapPin size={15} className="shrink-0 text-[#f5b800]" />

@@ -27,23 +27,26 @@ export async function POST(req: NextRequest) {
   const phone = str(body.phone);
   const message = str(body.message);
   const marketingConsent = body.marketingConsent === true; // explicit opt-in only
+  const source = ["meeting", "event", "cold-call", "ad"].includes(str(body.source)) ? str(body.source) : "";
 
-  if (!name || !email || !message) {
-    return NextResponse.json({ error: "Name, email and message are required" }, { status: 400 });
+  if (!name || (!email && !phone) || !message) {
+    return NextResponse.json({ error: "Name, a mobile or email, and a message are required" }, { status: 400 });
   }
   if (name.length > 100 || email.length > 150 || phone.length > 30 || message.length > 2000) {
     return NextResponse.json({ error: "Input too long" }, { status: 400 });
   }
-  if (!isValidEmail(email)) {
+  if (email && !isValidEmail(email)) {
     return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
   }
+
+  const fullMessage = source ? `Source: ${source}\n${message}` : message;
 
   const submission = await prisma.contactSubmission.create({
     data: {
       name,
       email,
       phone: phone || null,
-      message,
+      message: fullMessage,
       marketingConsent,
       marketingConsentAt: marketingConsent ? new Date() : null,
       ipAddress: ip,
@@ -55,10 +58,11 @@ export async function POST(req: NextRequest) {
   await Promise.all([
     sendEmail({
       to: adminNotifyEmail(),
-      replyTo: email,
-      ...contactAdminEmail({ name, email, phone, message, marketingConsent }),
+      replyTo: email || undefined,
+      ...contactAdminEmail({ name, email: email || "Not given", phone, message: fullMessage, marketingConsent }),
     }),
-    sendEmail({ to: email, ...contactAutoReply(name) }),
+    // No email address (mobile only): there is nothing to confirm to.
+    email ? sendEmail({ to: email, ...contactAutoReply(name) }) : null,
   ]);
 
   return NextResponse.json({ success: true, id: submission.id });

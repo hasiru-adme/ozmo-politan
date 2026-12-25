@@ -84,9 +84,11 @@ export default function ContactList({ submissions }: { submissions: Submission[]
                     )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-                    <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">
-                      <Mail size={13} /> {s.email}
-                    </a>
+                    {s.email && (
+                      <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">
+                        <Mail size={13} /> {s.email}
+                      </a>
+                    )}
                     {s.phone && (
                       <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-ink hover:underline">
                         <Phone size={13} /> {s.phone}

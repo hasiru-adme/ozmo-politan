@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/quote" },
 };
 
-export default async function QuotePage({ searchParams }: { searchParams: Promise<{ plan?: string; service?: string }> }) {
-  const { plan, service } = await searchParams;
+export default async function QuotePage({ searchParams }: { searchParams: Promise<{ plan?: string; service?: string; from?: string }> }) {
+  const { plan, service, from } = await searchParams;
 
   return (
     <main id="main" className="min-h-screen bg-bg px-[6vw] pt-12 pb-40 text-ink">
@@ -21,7 +21,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
         <Link href="/" aria-label="Ozmopolitan home" className="mt-5 block w-fit"><AnimatedLogo className="h-14 w-auto" /></Link>
         <h1 className="mt-6 text-4xl font-bold">Request a free quote</h1>
         <p className="mt-3 text-muted">No account needed. We reply within 1 business day.</p>
-        <QuoteForm initialPlan={plan} service={service} />
+        <QuoteForm initialPlan={plan} service={service} source={from} />
       </div>
     </main>
   );
